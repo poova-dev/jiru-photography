@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   ArrowRight,
   ChevronLeft,
@@ -43,6 +43,14 @@ export function HomeView({
     setTestimonialIdx((i) => (i - 1 + testimonials.length) % testimonials.length);
   const nextTest = () =>
     setTestimonialIdx((i) => (i + 1) % testimonials.length);
+
+  useEffect(() => {
+    if (testimonials.length <= 1) return;
+    const timer = setInterval(() => {
+      setTestimonialIdx((i) => (i + 1) % testimonials.length);
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [testimonials.length, testimonialIdx]);
 
   const waUrl = buildWhatsAppLink(
     data.contact.whatsapp,
@@ -286,7 +294,10 @@ export function HomeView({
             </div>
 
             {activeTestimonial && (
-              <div className="lg:col-span-5 flex items-start gap-4">
+              <div
+                key={`quote-${activeTestimonial.id}`}
+                className="lg:col-span-5 flex items-start gap-4 animate-fade-in"
+              >
                 <span className="font-serif text-5xl text-[#D9BA77] leading-none -mt-2 select-none">
                   “
                 </span>
@@ -298,7 +309,10 @@ export function HomeView({
 
             {activeTestimonial && (
               <div className="lg:col-span-4 flex items-center justify-between lg:justify-end gap-5">
-                <div className="flex items-center gap-3">
+                <div
+                  key={`author-${activeTestimonial.id}`}
+                  className="flex items-center gap-3 animate-fade-in"
+                >
                   <img
                     src={activeTestimonial.avatarUrl}
                     alt={activeTestimonial.couple}
