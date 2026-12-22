@@ -1,0 +1,1435 @@
+import { useState } from 'react';
+import {
+  ArrowLeft,
+  LayoutDashboard,
+  Image as ImageIcon,
+  Film,
+  Sparkles,
+  Trash2,
+  Plus,
+  RotateCcw,
+  CheckCircle2,
+  AlertTriangle,
+  Upload,
+  UserCheck,
+  PhoneCall,
+  Heart,
+  Baby,
+  Camera,
+  ChevronRight,
+  Star,
+  X,
+} from 'lucide-react';
+import { LIMITS } from '../types';
+import type { ClientAlbum, SiteData, WeddingFilm } from '../types';
+
+interface AdminPanelProps {
+  data: SiteData;
+  initialTab?: string;
+  onUpdateData: (updater: (prev: SiteData) => SiteData) => void;
+  onReset: () => void;
+  onBackHome: () => void;
+}
+
+type AdminTab =
+  | 'overview'
+  | 'branding'
+  | 'weddings'
+  | 'prepost'
+  | 'films'
+  | 'newborn'
+  | 'maternity'
+  | 'about'
+  | 'contact';
+
+export function AdminPanel({
+  data,
+  initialTab = 'overview',
+  onUpdateData,
+  onReset,
+  onBackHome,
+}: AdminPanelProps) {
+  const validInitial = (
+    [
+      'overview',
+      'branding',
+      'weddings',
+      'prepost',
+      'films',
+      'newborn',
+      'maternity',
+      'about',
+      'contact',
+    ].includes(initialTab)
+      ? initialTab
+      : 'overview'
+  ) as AdminTab;
+
+  const [tab, setTab] = useState<AdminTab>(validInitial);
+  const [notice, setNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [editingAlbumId, setEditingAlbumId] = useState<string | null>(null);
+
+  const flash = (type: 'ok' | 'err', text: string) => {
+    setNotice({ type, text });
+    window.setTimeout(() => setNotice(null), 4000);
+  };
+
+  const readFileAsDataUrl = (file: File): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+
+  const validateImage = (file: File): number | null => {
+    const sizeMB = file.size / (1024 * 1024);
+    if (sizeMB > LIMITS.MAX_IMAGE_MB) {
+      flash(
+        'err',
+        `"${file.name}" (${sizeMB.toFixed(1)} MB) exceeds the ${LIMITS.MAX_IMAGE_MB} MB image limit.`
+      );
+      return null;
+    }
+    return sizeMB;
+  };
+
+  const weddingAlbums = data.albums.filter((a) => a.category === 'wedding-photography');
+  const prePostAlbums = data.albums.filter((a) => a.category === 'pre-post-wedding');
+  const totalPhotos =
+    data.albums.reduce((sum, a) => sum + a.photos.length, 0) +
+    data.newbornGallery.length +
+    data.maternityGallery.length;
+
+  const switchTab = (next: AdminTab) => {
+    setTab(next);
+    setEditingAlbumId(null);
+  };
+
+  const handleLogoUpload = async (file?: File) => {
+    if (!file) return;
+    if (validateImage(file) === null) return;
+    const url = await readFileAsDataUrl(file);
+    onUpdateData((prev) => ({ ...prev, logoUrl: url }));
+    flash('ok', 'Studio logo updated.');
+  };
+
+  const handleAddHeroSlide = async (file?: File) => {
+    if (!file) return;
+    if (data.heroSlides.length >= LIMITS.MAX_HERO_SLIDES) {
+      flash('err', `Hero carousel is limited to ${LIMITS.MAX_HERO_SLIDES} slides.`);
+      return;
+    }
+    const sizeMB = validateImage(file);
+    if (sizeMB === null) return;
+    const url = await readFileAsDataUrl(file);
+    onUpdateData((prev) => ({
+      ...prev,
+      heroSlides: [
+        ...prev.heroSlides,
+        {
+          id: `hero-${Date.now()}`,
+          imageUrl: url,
+          eyebrow: 'JIRU PHOTOGRAPHY',
+          headline: 'Timeless Moments\nCaptured With\nSoul & Grace',
+          subtext: 'Authentic weddings, outdoor shoots, newborn, and maternity portraits.',
+          sizeMB,
+        },
+      ],
+    }));
+    flash('ok', 'Added new hero slide.');
+  };
+
+  const handleCreateClient = (category: 'wedding-photography' | 'pre-post-wedding') => {
+    const id = `${category === 'wedding-photography' ? 'wed' : 'pre'}-${Date.now()}`;
+    const newAlbum: ClientAlbum = {
+      id,
+      category,
+      coupleName: 'New Couple',
+      eventTitle: category === 'wedding-photography' ? 'Wedding Celebration' : 'Outdoor Shoot',
+      location: 'Madurai',
+      date: new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
+      coverUrl:
+        category === 'wedding-photography'
+          ? '/images/hero-1.jpg'
+          : '/images/prewedding-outdoor.jpg',
+      description: '',
+      photos: [],
+    };
+    onUpdateData((prev) => ({ ...prev, albums: [newAlbum, ...prev.albums] }));
+    setEditingAlbumId(id);
+    flash('ok', 'Created new client album. Update details and upload photos below.');
+  };
+
+  const handleDeleteClient = (albumId: string) => {
+    onUpdateData((prev) => ({
+      ...prev,
+      albums: prev.albums.filter((a) => a.id !== albumId),
+    }));
+    if (editingAlbumId === albumId) setEditingAlbumId(null);
+    flash('ok', 'Client album deleted.');
+  };
+
+  const handleAlbumPhotoUpload = async (albumId: string, files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    const added: { id: string; url: string; caption: string; sizeMB: number }[] = [];
+
+    for (const file of Array.from(files)) {
+      const sizeMB = validateImage(file);
+      if (sizeMB === null) continue;
+      const url = await readFileAsDataUrl(file);
+      added.push({
+        id: `ph-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        url,
+        caption: file.name.replace(/\.[^.]+$/, ''),
+        sizeMB,
+      });
+    }
+
+    if (added.length > 0) {
+      onUpdateData((prev) => ({
+        ...prev,
+        albums: prev.albums.map((a) => {
+          if (a.id !== albumId) return a;
+          const updatedPhotos = [...a.photos, ...added];
+          return {
+            ...a,
+            coverUrl: a.photos.length === 0 ? added[0].url : a.coverUrl,
+            photos: updatedPhotos,
+          };
+        }),
+      }));
+      flash('ok', `Uploaded ${added.length} photo(s).`);
+    }
+  };
+
+  const handleCollageUpload = async (
+    target: 'newbornGallery' | 'maternityGallery',
+    files: FileList | null
+  ) => {
+    if (!files || files.length === 0) return;
+    const added: { id: string; url: string; caption: string; sizeMB: number }[] = [];
+    for (const file of Array.from(files)) {
+      const sizeMB = validateImage(file);
+      if (sizeMB === null) continue;
+      const url = await readFileAsDataUrl(file);
+      added.push({
+        id: `col-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        url,
+        caption: file.name.replace(/\.[^.]+$/, ''),
+        sizeMB,
+      });
+    }
+
+    if (added.length > 0) {
+      onUpdateData((prev) => ({
+        ...prev,
+        [target]: [...prev[target], ...added],
+      }));
+      flash('ok', `Uploaded ${added.length} photo(s).`);
+    }
+  };
+
+  const handleAddFilm = () => {
+    const newFilm: WeddingFilm = {
+      id: `film-${Date.now()}`,
+      title: 'Wedding Highlight',
+      coupleName: 'New Couple',
+      location: 'Madurai',
+      duration: '03:00',
+      thumbnailUrl: '/images/hero-2.jpg',
+      videoUrl: '',
+      sizeMB: 0,
+      description: 'Cinematic wedding highlight film.',
+    };
+    onUpdateData((prev) => ({ ...prev, films: [newFilm, ...prev.films] }));
+    flash('ok', 'Added new film slot.');
+  };
+
+  const handleFilmUpload = async (filmId: string, file?: File) => {
+    if (!file) return;
+    const sizeMB = file.size / (1024 * 1024);
+    if (sizeMB > LIMITS.MAX_VIDEO_MB) {
+      flash(
+        'err',
+        `"${file.name}" (${sizeMB.toFixed(1)} MB) exceeds the ${LIMITS.MAX_VIDEO_MB} MB video limit.`
+      );
+      return;
+    }
+    const objectUrl = URL.createObjectURL(file);
+    onUpdateData((prev) => ({
+      ...prev,
+      films: prev.films.map((f) =>
+        f.id === filmId ? { ...f, videoUrl: objectUrl, sizeMB } : f
+      ),
+    }));
+    flash('ok', `Video ready (${sizeMB.toFixed(1)} MB).`);
+  };
+
+  const handleFilmThumbUpload = async (filmId: string, file?: File) => {
+    if (!file) return;
+    if (validateImage(file) === null) return;
+    const url = await readFileAsDataUrl(file);
+    onUpdateData((prev) => ({
+      ...prev,
+      films: prev.films.map((f) => (f.id === filmId ? { ...f, thumbnailUrl: url } : f)),
+    }));
+    flash('ok', 'Film thumbnail updated.');
+  };
+
+  const navGroups: {
+    heading: string;
+    items: { id: AdminTab; label: string; icon: typeof Camera; count?: string }[];
+  }[] = [
+    {
+      heading: 'General',
+      items: [
+        { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+        {
+          id: 'branding',
+          label: 'Hero & Logo',
+          icon: Sparkles,
+          count: `${data.heroSlides.length}/${LIMITS.MAX_HERO_SLIDES}`,
+        },
+      ],
+    },
+    {
+      heading: 'Portfolio',
+      items: [
+        {
+          id: 'weddings',
+          label: 'Weddings',
+          icon: Camera,
+          count: String(weddingAlbums.length),
+        },
+        {
+          id: 'prepost',
+          label: 'Pre & Post Wedding',
+          icon: Heart,
+          count: String(prePostAlbums.length),
+        },
+        {
+          id: 'films',
+          label: 'Wedding Films',
+          icon: Film,
+          count: String(data.films.length),
+        },
+        {
+          id: 'newborn',
+          label: 'Newborn',
+          icon: Baby,
+          count: String(data.newbornGallery.length),
+        },
+        {
+          id: 'maternity',
+          label: 'Maternity',
+          icon: ImageIcon,
+          count: String(data.maternityGallery.length),
+        },
+      ],
+    },
+    {
+      heading: 'Studio',
+      items: [
+        { id: 'about', label: 'About & Packages', icon: UserCheck },
+        { id: 'contact', label: 'Contact & WhatsApp', icon: PhoneCall },
+      ],
+    },
+  ];
+
+  const activeCategoryKey =
+    tab === 'weddings' ? 'wedding-photography' : 'pre-post-wedding';
+  const activeAlbums = tab === 'weddings' ? weddingAlbums : prePostAlbums;
+  const editingAlbum = activeAlbums.find((a) => a.id === editingAlbumId) ?? null;
+
+  const inputClass =
+    'w-full px-3 py-2 rounded-lg bg-white border border-[#E2E2DE] text-[13px] text-[#181816] placeholder-[#9A9A92] focus:outline-none focus:border-[#A6863E] focus:ring-2 focus:ring-[#A6863E]/15 transition-all';
+  const labelClass = 'block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#66665E] mb-1.5';
+
+  return (
+    <div className="min-h-screen bg-[#F4F4F2] text-[#181816] pt-20 pb-16 font-sans">
+      {/* Top Admin Utility Bar */}
+      <div className="sticky top-[68px] z-30 bg-white/95 backdrop-blur border-b border-[#E5E5E1]">
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              onClick={onBackHome}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#E2E2DE] text-xs font-medium text-[#3A3A35] hover:bg-[#F4F4F2] transition-colors cursor-pointer shrink-0"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              View Site
+            </button>
+            <span className="h-4 w-[1px] bg-[#E2E2DE] hidden sm:block" />
+            <div className="hidden sm:flex items-center gap-2 text-xs text-[#6E6E66] truncate">
+              <span className="font-semibold text-[#181816]">Studio CMS</span>
+              <ChevronRight className="w-3.5 h-3.5 text-[#B0B0A8]" />
+              <span className="capitalize">{tab === 'prepost' ? 'Pre & Post Wedding' : tab}</span>
+            </div>
+          </div>
+
+          <button
+            onClick={() => {
+              if (window.confirm('Restore all demo content? Unsaved changes will be reset.')) {
+                onReset();
+                setEditingAlbumId(null);
+                flash('ok', 'Demo content restored.');
+              }
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium text-[#6E6E66] hover:text-[#181816] hover:bg-[#F4F4F2] transition-colors cursor-pointer"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            Reset Demo
+          </button>
+        </div>
+      </div>
+
+      {/* Floating Toast Notification */}
+      {notice && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[120] animate-fade-in">
+          <div
+            className={`flex items-center gap-2.5 px-4 py-2.5 rounded-lg text-xs font-medium shadow-xl border ${
+              notice.type === 'ok'
+                ? 'bg-[#181816] border-[#2E2E2A] text-[#F5F5F0]'
+                : 'bg-[#7F1D1D] border-[#991B1B] text-white'
+            }`}
+          >
+            {notice.type === 'ok' ? (
+              <CheckCircle2 className="w-4 h-4 text-[#D9BA77] shrink-0" />
+            ) : (
+              <AlertTriangle className="w-4 h-4 text-red-200 shrink-0" />
+            )}
+            <span>{notice.text}</span>
+            <button
+              onClick={() => setNotice(null)}
+              className="ml-1 opacity-70 hover:opacity-100 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Main Grid */}
+      <div className="max-w-[1360px] mx-auto px-4 sm:px-6 pt-6">
+        <div className="grid lg:grid-cols-[240px_1fr] gap-6 items-start">
+          {/* Sidebar */}
+          <aside className="bg-white rounded-xl border border-[#E5E5E1] p-3 lg:sticky lg:top-[140px]">
+            <div className="space-y-5">
+              {navGroups.map((group) => (
+                <div key={group.heading}>
+                  <p className="px-3 mb-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#9A9A92]">
+                    {group.heading}
+                  </p>
+                  <nav className="space-y-0.5">
+                    {group.items.map((item) => {
+                      const Icon = item.icon;
+                      const active = tab === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          onClick={() => switchTab(item.id)}
+                          className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-[13px] font-medium transition-colors cursor-pointer ${
+                            active
+                              ? 'bg-[#181816] text-white'
+                              : 'text-[#44443E] hover:bg-[#F4F4F2]'
+                          }`}
+                        >
+                          <span className="flex items-center gap-2.5 truncate">
+                            <Icon
+                              className={`w-4 h-4 shrink-0 ${
+                                active ? 'text-[#D9BA77]' : 'text-[#8C8C84]'
+                              }`}
+                            />
+                            <span className="truncate">{item.label}</span>
+                          </span>
+                          {item.count && (
+                            <span
+                              className={`text-[11px] tabular-nums px-1.5 py-0.5 rounded-md ${
+                                active
+                                  ? 'bg-white/15 text-[#E5E5DF]'
+                                  : 'bg-[#F2F2EE] text-[#6E6E66]'
+                              }`}
+                            >
+                              {item.count}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </nav>
+                </div>
+              ))}
+            </div>
+          </aside>
+
+          {/* Content Workspace */}
+          <main className="min-w-0 space-y-6">
+            {/* OVERVIEW */}
+            {tab === 'overview' && (
+              <div className="space-y-6">
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                  <div>
+                    <h1 className="text-2xl font-semibold tracking-tight text-[#181816]">
+                      Studio Overview
+                    </h1>
+                    <p className="text-sm text-[#6E6E66] mt-0.5">
+                      Manage albums, films, galleries, and studio details.
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => {
+                      switchTab('weddings');
+                      handleCreateClient('wedding-photography');
+                    }}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#181816] text-white text-xs font-medium hover:bg-[#2B2B27] transition-colors cursor-pointer self-start"
+                  >
+                    <Plus className="w-3.5 h-3.5 text-[#D9BA77]" />
+                    New Wedding Client
+                  </button>
+                </div>
+
+                {/* Metrics */}
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                  {[
+                    {
+                      label: 'Wedding Clients',
+                      value: weddingAlbums.length,
+                      sub: 'Unlimited slots',
+                      onClick: () => switchTab('weddings'),
+                    },
+                    {
+                      label: 'Pre & Post Clients',
+                      value: prePostAlbums.length,
+                      sub: 'Unlimited slots',
+                      onClick: () => switchTab('prepost'),
+                    },
+                    {
+                      label: 'Wedding Films',
+                      value: data.films.length,
+                      sub: 'Direct MP4 hosting',
+                      onClick: () => switchTab('films'),
+                    },
+                    {
+                      label: 'Total Photos',
+                      value: totalPhotos,
+                      sub: 'Across all galleries',
+                      onClick: () => switchTab('newborn'),
+                    },
+                  ].map((stat) => (
+                    <button
+                      key={stat.label}
+                      onClick={stat.onClick}
+                      className="text-left bg-white rounded-xl border border-[#E5E5E1] p-5 hover:border-[#A6863E] transition-colors cursor-pointer"
+                    >
+                      <p className="text-xs font-medium text-[#6E6E66]">{stat.label}</p>
+                      <p className="text-3xl font-semibold text-[#181816] mt-2 tabular-nums">
+                        {stat.value}
+                      </p>
+                      <p className="text-[11px] text-[#9A9A92] mt-1">{stat.sub}</p>
+                    </button>
+                  ))}
+                </div>
+
+                {/* Quick Sections */}
+                <div className="bg-white rounded-xl border border-[#E5E5E1] overflow-hidden">
+                  <div className="px-5 py-4 border-b border-[#EFEFEB]">
+                    <h2 className="text-sm font-semibold text-[#181816]">Quick Manage</h2>
+                  </div>
+                  <div className="divide-y divide-[#EFEFEB]">
+                    {[
+                      {
+                        title: 'Hero Carousel & Studio Logo',
+                        desc: `${data.heroSlides.length} of ${LIMITS.MAX_HERO_SLIDES} slides active`,
+                        target: 'branding' as AdminTab,
+                      },
+                      {
+                        title: 'Wedding Photography Albums',
+                        desc: `${weddingAlbums.length} client albums • Unlimited uploads`,
+                        target: 'weddings' as AdminTab,
+                      },
+                      {
+                        title: 'Pre & Post Wedding Albums',
+                        desc: `${prePostAlbums.length} client albums • Unlimited uploads`,
+                        target: 'prepost' as AdminTab,
+                      },
+                      {
+                        title: 'Newborn & Maternity Galleries',
+                        desc: `${data.newbornGallery.length} newborn • ${data.maternityGallery.length} maternity photos`,
+                        target: 'newborn' as AdminTab,
+                      },
+                      {
+                        title: 'Packages, About & Contact Info',
+                        desc: 'Update pricing, bio, phone, Instagram & WhatsApp',
+                        target: 'about' as AdminTab,
+                      },
+                    ].map((row) => (
+                      <button
+                        key={row.title}
+                        onClick={() => switchTab(row.target)}
+                        className="w-full px-5 py-3.5 flex items-center justify-between hover:bg-[#FAFAF8] transition-colors text-left cursor-pointer"
+                      >
+                        <div>
+                          <p className="text-sm font-medium text-[#181816]">{row.title}</p>
+                          <p className="text-xs text-[#78786F] mt-0.5">{row.desc}</p>
+                        </div>
+                        <ChevronRight className="w-4 h-4 text-[#A0A098]" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* BRANDING & HERO (Limit 5 slides) */}
+            {tab === 'branding' && (
+              <div className="space-y-6">
+                <div>
+                  <h1 className="text-2xl font-semibold tracking-tight text-[#181816]">
+                    Hero &amp; Logo
+                  </h1>
+                  <p className="text-sm text-[#6E6E66] mt-0.5">
+                    Update your brand logo and manage up to {LIMITS.MAX_HERO_SLIDES} hero carousel slides.
+                  </p>
+                </div>
+
+                {/* Logo Card */}
+                <section className="bg-white rounded-xl border border-[#E5E5E1] p-6">
+                  <h2 className="text-sm font-semibold text-[#181816] mb-1">Studio Logo</h2>
+                  <p className="text-xs text-[#78786F] mb-4">
+                    PNG, SVG, or JPG recommended (transparent background works best).
+                  </p>
+                  <div className="flex flex-wrap items-center gap-4">
+                    <div className="h-16 px-6 rounded-lg bg-[#181816] flex items-center justify-center min-w-[160px]">
+                      {data.logoUrl ? (
+                        <img src={data.logoUrl} alt="Studio logo" className="h-10 w-auto object-contain" />
+                      ) : (
+                        <span className="font-serif text-lg tracking-[0.2em] text-[#D9BA77]">
+                          JIRU
+                        </span>
+                      )}
+                    </div>
+                    <label className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#181816] text-white text-xs font-medium hover:bg-[#2B2B27] cursor-pointer">
+                      <Upload className="w-3.5 h-3.5 text-[#D9BA77]" />
+                      Upload Logo
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => handleLogoUpload(e.target.files?.[0])}
+                      />
+                    </label>
+                    {data.logoUrl && (
+                      <button
+                        onClick={() => onUpdateData((p) => ({ ...p, logoUrl: null }))}
+                        className="text-xs font-medium text-[#B91C1C] hover:underline cursor-pointer"
+                      >
+                        Reset to default
+                      </button>
+                    )}
+                  </div>
+                </section>
+
+                {/* Hero Slides Card */}
+                <section className="bg-white rounded-xl border border-[#E5E5E1] p-6">
+                  <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+                    <div>
+                      <h2 className="text-sm font-semibold text-[#181816]">
+                        Hero Carousel Slides ({data.heroSlides.length} / {LIMITS.MAX_HERO_SLIDES})
+                      </h2>
+                      <p className="text-xs text-[#78786F] mt-0.5">
+                        Maximum {LIMITS.MAX_HERO_SLIDES} slides. Changes reflect immediately on the homepage.
+                      </p>
+                    </div>
+                    <label
+                      className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-medium transition-colors ${
+                        data.heroSlides.length >= LIMITS.MAX_HERO_SLIDES
+                          ? 'bg-[#E5E5E1] text-[#8C8C84] cursor-not-allowed'
+                          : 'bg-[#181816] text-white hover:bg-[#2B2B27] cursor-pointer'
+                      }`}
+                    >
+                      <Plus className="w-3.5 h-3.5 text-[#D9BA77]" />
+                      Add Slide
+                      <input
+                        type="file"
+                        accept="image/*"
+                        disabled={data.heroSlides.length >= LIMITS.MAX_HERO_SLIDES}
+                        className="hidden"
+                        onChange={(e) => handleAddHeroSlide(e.target.files?.[0])}
+                      />
+                    </label>
+                  </div>
+
+                  <div className="space-y-4">
+                    {data.heroSlides.map((slide, idx) => (
+                      <div
+                        key={slide.id}
+                        className="grid sm:grid-cols-12 gap-4 p-4 rounded-xl bg-[#FAFAF8] border border-[#E8E8E4]"
+                      >
+                        <div className="sm:col-span-4 aspect-video rounded-lg overflow-hidden bg-[#181816]">
+                          <img
+                            src={slide.imageUrl}
+                            alt={`Slide ${idx + 1}`}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                        <div className="sm:col-span-8 space-y-3">
+                          <div className="flex items-center justify-between">
+                            <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#A6863E]">
+                              Slide {idx + 1}
+                            </span>
+                            {data.heroSlides.length > 1 && (
+                              <button
+                                onClick={() =>
+                                  onUpdateData((p) => ({
+                                    ...p,
+                                    heroSlides: p.heroSlides.filter((s) => s.id !== slide.id),
+                                  }))
+                                }
+                                className="inline-flex items-center gap-1 text-xs font-medium text-[#B91C1C] hover:underline cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" /> Remove
+                              </button>
+                            )}
+                          </div>
+                          <div>
+                            <label className={labelClass}>Eyebrow</label>
+                            <input
+                              type="text"
+                              value={slide.eyebrow}
+                              onChange={(e) =>
+                                onUpdateData((p) => ({
+                                  ...p,
+                                  heroSlides: p.heroSlides.map((s) =>
+                                    s.id === slide.id ? { ...s, eyebrow: e.target.value } : s
+                                  ),
+                                }))
+                              }
+                              className={inputClass}
+                            />
+                          </div>
+                          <div>
+                            <label className={labelClass}>Headline</label>
+                            <textarea
+                              rows={2}
+                              value={slide.headline}
+                              onChange={(e) =>
+                                onUpdateData((p) => ({
+                                  ...p,
+                                  heroSlides: p.heroSlides.map((s) =>
+                                    s.id === slide.id ? { ...s, headline: e.target.value } : s
+                                  ),
+                                }))
+                              }
+                              className={inputClass}
+                            />
+                          </div>
+                          <div>
+                            <label className={labelClass}>Subtitle</label>
+                            <input
+                              type="text"
+                              value={slide.subtext}
+                              onChange={(e) =>
+                                onUpdateData((p) => ({
+                                  ...p,
+                                  heroSlides: p.heroSlides.map((s) =>
+                                    s.id === slide.id ? { ...s, subtext: e.target.value } : s
+                                  ),
+                                }))
+                              }
+                              className={inputClass}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              </div>
+            )}
+
+            {/* WEDDING & PRE/POST CLIENTS — Unlimited Card Grid + Click to Edit */}
+            {(tab === 'weddings' || tab === 'prepost') && !editingAlbum && (
+              <div className="space-y-6">
+                <div className="flex flex-wrap items-end justify-between gap-4">
+                  <div>
+                    <h1 className="text-2xl font-semibold tracking-tight text-[#181816]">
+                      {tab === 'weddings' ? 'Wedding Clients' : 'Pre & Post Wedding Clients'}
+                    </h1>
+                    <p className="text-sm text-[#6E6E66] mt-0.5">
+                      {activeAlbums.length} client album(s) — click any card to edit details and upload photos.
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => handleCreateClient(activeCategoryKey)}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#181816] text-white text-xs font-medium hover:bg-[#2B2B27] transition-colors cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5 text-[#D9BA77]" />
+                    Add New Client
+                  </button>
+                </div>
+
+                <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
+                  {activeAlbums.map((album) => (
+                    <div
+                      key={album.id}
+                      onClick={() => setEditingAlbumId(album.id)}
+                      className="group bg-white rounded-xl border border-[#E5E5E1] overflow-hidden hover:border-[#A6863E] hover:shadow-md transition-all cursor-pointer flex flex-col"
+                    >
+                      <div className="aspect-[16/10] bg-[#181816] overflow-hidden">
+                        <img
+                          src={album.coverUrl}
+                          alt={album.coupleName}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        />
+                      </div>
+                      <div className="p-4 flex-1 flex flex-col justify-between">
+                        <div>
+                          <h3 className="text-sm font-semibold text-[#181816]">
+                            {album.coupleName}
+                          </h3>
+                          <p className="text-xs text-[#78786F] mt-0.5 truncate">
+                            {album.date} • {album.location}
+                          </p>
+                        </div>
+                        <div className="flex items-center justify-between pt-3 mt-3 border-t border-[#EFEFEB]">
+                          <span className="text-[11px] font-medium text-[#66665E]">
+                            {album.photos.length} photo(s)
+                          </span>
+                          <span className="text-[11px] font-semibold text-[#A6863E] inline-flex items-center gap-1">
+                            Edit <ChevronRight className="w-3 h-3" />
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* CLIENT DETAIL EDITOR */}
+            {(tab === 'weddings' || tab === 'prepost') && editingAlbum && (
+              <div className="space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <button
+                      onClick={() => setEditingAlbumId(null)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-[#E2E2DE] text-xs font-medium text-[#3A3A35] hover:bg-[#F4F4F2] cursor-pointer"
+                    >
+                      <ArrowLeft className="w-3.5 h-3.5" /> All Clients
+                    </button>
+                    <h1 className="text-xl font-semibold text-[#181816]">
+                      {editingAlbum.coupleName}
+                    </h1>
+                  </div>
+                  <button
+                    onClick={() => {
+                      if (window.confirm(`Delete "${editingAlbum.coupleName}" album?`)) {
+                        handleDeleteClient(editingAlbum.id);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#FCA5A5] text-[#B91C1C] bg-white text-xs font-medium hover:bg-[#FEF2F2] cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" /> Delete Client
+                  </button>
+                </div>
+
+                {/* Details Form */}
+                <section className="bg-white rounded-xl border border-[#E5E5E1] p-6 space-y-4">
+                  <h2 className="text-sm font-semibold text-[#181816]">Client Details</h2>
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className={labelClass}>Couple Name</label>
+                      <input
+                        type="text"
+                        value={editingAlbum.coupleName}
+                        onChange={(e) =>
+                          onUpdateData((p) => ({
+                            ...p,
+                            albums: p.albums.map((a) =>
+                              a.id === editingAlbum.id ? { ...a, coupleName: e.target.value } : a
+                            ),
+                          }))
+                        }
+                        className={inputClass}
+                      />
+                    </div>
+                    <div>
+                      <label className={labelClass}>Date</label>
+                      <input
+                        type="text"
+                        value={editingAlbum.date}
+                        onChange={(e) =>
+                          onUpdateData((p) => ({
+                            ...p,
+                            albums: p.albums.map((a) =>
+                              a.id === editingAlbum.id ? { ...a, date: e.target.value } : a
+                            ),
+                          }))
+                        }
+                        className={inputClass}
+                      />
+                    </div>
+                    <div>
+                      <label className={labelClass}>Place / Location</label>
+                      <input
+                        type="text"
+                        value={editingAlbum.location}
+                        onChange={(e) =>
+                          onUpdateData((p) => ({
+                            ...p,
+                            albums: p.albums.map((a) =>
+                              a.id === editingAlbum.id ? { ...a, location: e.target.value } : a
+                            ),
+                          }))
+                        }
+                        className={inputClass}
+                      />
+                    </div>
+                    <div>
+                      <label className={labelClass}>Event Details / Title</label>
+                      <input
+                        type="text"
+                        value={editingAlbum.eventTitle}
+                        onChange={(e) =>
+                          onUpdateData((p) => ({
+                            ...p,
+                            albums: p.albums.map((a) =>
+                              a.id === editingAlbum.id ? { ...a, eventTitle: e.target.value } : a
+                            ),
+                          }))
+                        }
+                        className={inputClass}
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className={labelClass}>Description (Optional)</label>
+                    <textarea
+                      rows={2}
+                      value={editingAlbum.description}
+                      onChange={(e) =>
+                        onUpdateData((p) => ({
+                          ...p,
+                          albums: p.albums.map((a) =>
+                            a.id === editingAlbum.id ? { ...a, description: e.target.value } : a
+                          ),
+                        }))
+                      }
+                      className={inputClass}
+                    />
+                  </div>
+                </section>
+
+                {/* Photos Upload Section */}
+                <section className="bg-white rounded-xl border border-[#E5E5E1] p-6 space-y-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h2 className="text-sm font-semibold text-[#181816]">
+                        Album Photos ({editingAlbum.photos.length})
+                      </h2>
+                      <p className="text-xs text-[#78786F] mt-0.5">
+                        Unlimited photos per client. Click the star icon to set a cover photo.
+                      </p>
+                    </div>
+                    <label className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#181816] text-white text-xs font-medium hover:bg-[#2B2B27] cursor-pointer">
+                      <Upload className="w-3.5 h-3.5 text-[#D9BA77]" />
+                      Upload Photos
+                      <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        className="hidden"
+                        onChange={(e) => handleAlbumPhotoUpload(editingAlbum.id, e.target.files)}
+                      />
+                    </label>
+                  </div>
+
+                  {editingAlbum.photos.length === 0 ? (
+                    <div className="py-12 rounded-xl border border-dashed border-[#D6D6D0] text-center text-xs text-[#78786F]">
+                      No photos yet. Click <strong>Upload Photos</strong> to add images.
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                      {editingAlbum.photos.map((photo) => {
+                        const isCover = editingAlbum.coverUrl === photo.url;
+                        return (
+                          <div
+                            key={photo.id}
+                            className={`group relative aspect-square rounded-lg overflow-hidden bg-[#181816] ${
+                              isCover ? 'ring-2 ring-[#A6863E]' : ''
+                            }`}
+                          >
+                            <img src={photo.url} alt="" className="w-full h-full object-cover" />
+                            <div className="absolute top-1.5 right-1.5 flex items-center gap-1">
+                              <button
+                                onClick={() => {
+                                  onUpdateData((p) => ({
+                                    ...p,
+                                    albums: p.albums.map((a) =>
+                                      a.id === editingAlbum.id ? { ...a, coverUrl: photo.url } : a
+                                    ),
+                                  }));
+                                  flash('ok', 'Cover photo updated.');
+                                }}
+                                title="Set as cover"
+                                className={`p-1.5 rounded-md transition-colors cursor-pointer ${
+                                  isCover
+                                    ? 'bg-[#D9BA77] text-[#181816]'
+                                    : 'bg-black/65 text-white hover:bg-[#D9BA77] hover:text-[#181816]'
+                                }`}
+                              >
+                                <Star className="w-3 h-3" />
+                              </button>
+                              <button
+                                onClick={() =>
+                                  onUpdateData((p) => ({
+                                    ...p,
+                                    albums: p.albums.map((a) =>
+                                      a.id === editingAlbum.id
+                                        ? {
+                                            ...a,
+                                            photos: a.photos.filter((ph) => ph.id !== photo.id),
+                                          }
+                                        : a
+                                    ),
+                                  }))
+                                }
+                                title="Delete photo"
+                                className="p-1.5 rounded-md bg-black/65 text-white hover:bg-[#B91C1C] transition-colors cursor-pointer"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </section>
+              </div>
+            )}
+
+            {/* WEDDING FILMS — Unlimited */}
+            {tab === 'films' && (
+              <div className="space-y-6">
+                <div className="flex flex-wrap items-end justify-between gap-4">
+                  <div>
+                    <h1 className="text-2xl font-semibold tracking-tight text-[#181816]">
+                      Wedding Films
+                    </h1>
+                    <p className="text-sm text-[#6E6E66] mt-0.5">
+                      {data.films.length} film(s) • Direct MP4/WebM uploads (unlimited slots).
+                    </p>
+                  </div>
+                  <button
+                    onClick={handleAddFilm}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#181816] text-white text-xs font-medium hover:bg-[#2B2B27] cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5 text-[#D9BA77]" />
+                    Add Film
+                  </button>
+                </div>
+
+                <div className="space-y-4">
+                  {data.films.map((film) => (
+                    <div
+                      key={film.id}
+                      className="bg-white rounded-xl border border-[#E5E5E1] p-5 grid sm:grid-cols-12 gap-5"
+                    >
+                      <div className="sm:col-span-4 space-y-2.5">
+                        <div className="aspect-video rounded-lg overflow-hidden bg-[#181816]">
+                          <img
+                            src={film.thumbnailUrl}
+                            alt={film.title}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                        <label className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E2E2DE] text-xs font-medium text-[#3A3A35] hover:bg-[#F4F4F2] cursor-pointer">
+                          <Upload className="w-3 h-3" /> Change Thumbnail
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => handleFilmThumbUpload(film.id, e.target.files?.[0])}
+                          />
+                        </label>
+                      </div>
+
+                      <div className="sm:col-span-8 space-y-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="grid sm:grid-cols-2 gap-3 flex-1">
+                            <div>
+                              <label className={labelClass}>Film Title</label>
+                              <input
+                                type="text"
+                                value={film.title}
+                                onChange={(e) =>
+                                  onUpdateData((p) => ({
+                                    ...p,
+                                    films: p.films.map((f) =>
+                                      f.id === film.id ? { ...f, title: e.target.value } : f
+                                    ),
+                                  }))
+                                }
+                                className={inputClass}
+                              />
+                            </div>
+                            <div>
+                              <label className={labelClass}>Couple Name</label>
+                              <input
+                                type="text"
+                                value={film.coupleName}
+                                onChange={(e) =>
+                                  onUpdateData((p) => ({
+                                    ...p,
+                                    films: p.films.map((f) =>
+                                      f.id === film.id ? { ...f, coupleName: e.target.value } : f
+                                    ),
+                                  }))
+                                }
+                                className={inputClass}
+                              />
+                            </div>
+                          </div>
+                          <button
+                            onClick={() => {
+                              onUpdateData((p) => ({
+                                ...p,
+                                films: p.films.filter((f) => f.id !== film.id),
+                              }));
+                              flash('ok', 'Film removed.');
+                            }}
+                            title="Delete film"
+                            className="mt-6 p-2 rounded-lg text-[#B91C1C] hover:bg-[#FEF2F2] cursor-pointer"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+
+                        <div className="grid sm:grid-cols-2 gap-3">
+                          <div>
+                            <label className={labelClass}>Location</label>
+                            <input
+                              type="text"
+                              value={film.location}
+                              onChange={(e) =>
+                                onUpdateData((p) => ({
+                                  ...p,
+                                  films: p.films.map((f) =>
+                                    f.id === film.id ? { ...f, location: e.target.value } : f
+                                  ),
+                                }))
+                              }
+                              className={inputClass}
+                            />
+                          </div>
+                          <div>
+                            <label className={labelClass}>Duration</label>
+                            <input
+                              type="text"
+                              value={film.duration}
+                              onChange={(e) =>
+                                onUpdateData((p) => ({
+                                  ...p,
+                                  films: p.films.map((f) =>
+                                    f.id === film.id ? { ...f, duration: e.target.value } : f
+                                  ),
+                                }))
+                              }
+                              className={inputClass}
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className={labelClass}>Description</label>
+                          <textarea
+                            rows={2}
+                            value={film.description}
+                            onChange={(e) =>
+                              onUpdateData((p) => ({
+                                ...p,
+                                films: p.films.map((f) =>
+                                  f.id === film.id ? { ...f, description: e.target.value } : f
+                                ),
+                              }))
+                            }
+                            className={inputClass}
+                          />
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-3 pt-1">
+                          <label className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#181816] text-white text-xs font-medium hover:bg-[#2B2B27] cursor-pointer">
+                            <Upload className="w-3.5 h-3.5 text-[#D9BA77]" />
+                            {film.videoUrl ? 'Replace Video' : 'Upload Video File'}
+                            <input
+                              type="file"
+                              accept="video/*"
+                              className="hidden"
+                              onChange={(e) => handleFilmUpload(film.id, e.target.files?.[0])}
+                            />
+                          </label>
+                          <span className="text-xs text-[#78786F]">
+                            {film.videoUrl
+                              ? `Video uploaded (${film.sizeMB.toFixed(1)} MB)`
+                              : 'No video file attached yet'}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* NEWBORN & MATERNITY — Unlimited Flat Galleries */}
+            {(tab === 'newborn' || tab === 'maternity') && (() => {
+              const key = tab === 'newborn' ? 'newbornGallery' : 'maternityGallery';
+              const items = data[key];
+              return (
+                <div className="space-y-6">
+                  <div className="flex flex-wrap items-end justify-between gap-4">
+                    <div>
+                      <h1 className="text-2xl font-semibold tracking-tight text-[#181816] capitalize">
+                        {tab} Gallery
+                      </h1>
+                      <p className="text-sm text-[#6E6E66] mt-0.5">
+                        {items.length} photo(s) — unlimited uploads.
+                      </p>
+                    </div>
+                    <label className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#181816] text-white text-xs font-medium hover:bg-[#2B2B27] cursor-pointer">
+                      <Upload className="w-3.5 h-3.5 text-[#D9BA77]" />
+                      Upload Photos
+                      <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        className="hidden"
+                        onChange={(e) => handleCollageUpload(key, e.target.files)}
+                      />
+                    </label>
+                  </div>
+
+                  <div className="bg-white rounded-xl border border-[#E5E5E1] p-5">
+                    {items.length === 0 ? (
+                      <div className="py-12 text-center text-xs text-[#78786F]">
+                        No photos uploaded yet.
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+                        {items.map((photo) => (
+                          <div
+                            key={photo.id}
+                            className="relative aspect-square rounded-lg overflow-hidden bg-[#181816]"
+                          >
+                            <img src={photo.url} alt="" className="w-full h-full object-cover" />
+                            <button
+                              onClick={() =>
+                                onUpdateData((p) => ({
+                                  ...p,
+                                  [key]: p[key].filter((x) => x.id !== photo.id),
+                                }))
+                              }
+                              title="Delete photo"
+                              className="absolute top-1.5 right-1.5 p-1.5 rounded-md bg-black/65 text-white hover:bg-[#B91C1C] transition-colors cursor-pointer"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* ABOUT & PACKAGES */}
+            {tab === 'about' && (
+              <div className="space-y-6">
+                <div>
+                  <h1 className="text-2xl font-semibold tracking-tight text-[#181816]">
+                    About &amp; Packages
+                  </h1>
+                  <p className="text-sm text-[#6E6E66] mt-0.5">
+                    Edit your studio bio, stats, and wedding package pricing.
+                  </p>
+                </div>
+
+                <section className="bg-white rounded-xl border border-[#E5E5E1] p-6 space-y-4">
+                  <h2 className="text-sm font-semibold text-[#181816]">About Content</h2>
+                  <div className="grid sm:grid-cols-12 gap-5">
+                    <div className="sm:col-span-4 space-y-2.5">
+                      <div className="aspect-[4/3] rounded-lg overflow-hidden bg-[#181816]">
+                        <img
+                          src={data.about.imageUrl}
+                          alt="About portrait"
+                          className="w-full h-full object-cover object-top"
+                        />
+                      </div>
+                      <label className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-[#E2E2DE] text-xs font-medium text-[#3A3A35] hover:bg-[#F4F4F2] cursor-pointer">
+                        <Upload className="w-3.5 h-3.5" /> Change Portrait
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={async (e) => {
+                            const f = e.target.files?.[0];
+                            if (!f || validateImage(f) === null) return;
+                            const url = await readFileAsDataUrl(f);
+                            onUpdateData((p) => ({
+                              ...p,
+                              about: { ...p.about, imageUrl: url },
+                            }));
+                            flash('ok', 'About portrait updated.');
+                          }}
+                        />
+                      </label>
+                    </div>
+                    <div className="sm:col-span-8 space-y-3">
+                      <div>
+                        <label className={labelClass}>Headline</label>
+                        <input
+                          type="text"
+                          value={data.about.headline}
+                          onChange={(e) =>
+                            onUpdateData((p) => ({
+                              ...p,
+                              about: { ...p.about, headline: e.target.value },
+                            }))
+                          }
+                          className={inputClass}
+                        />
+                      </div>
+                      <div>
+                        <label className={labelClass}>Description</label>
+                        <textarea
+                          rows={4}
+                          value={data.about.description}
+                          onChange={(e) =>
+                            onUpdateData((p) => ({
+                              ...p,
+                              about: { ...p.about, description: e.target.value },
+                            }))
+                          }
+                          className={inputClass}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                <section className="bg-white rounded-xl border border-[#E5E5E1] p-6 space-y-4">
+                  <h2 className="text-sm font-semibold text-[#181816]">Wedding Packages</h2>
+                  <div className="space-y-4">
+                    {data.packages.map((pkg) => (
+                      <div
+                        key={pkg.id}
+                        className="p-4 rounded-xl bg-[#FAFAF8] border border-[#E8E8E4] grid sm:grid-cols-3 gap-3"
+                      >
+                        <div>
+                          <label className={labelClass}>Package Name</label>
+                          <input
+                            type="text"
+                            value={pkg.name}
+                            onChange={(e) =>
+                              onUpdateData((p) => ({
+                                ...p,
+                                packages: p.packages.map((x) =>
+                                  x.id === pkg.id ? { ...x, name: e.target.value } : x
+                                ),
+                              }))
+                            }
+                            className={inputClass}
+                          />
+                        </div>
+                        <div>
+                          <label className={labelClass}>Starting Price</label>
+                          <input
+                            type="text"
+                            value={pkg.price}
+                            onChange={(e) =>
+                              onUpdateData((p) => ({
+                                ...p,
+                                packages: p.packages.map((x) =>
+                                  x.id === pkg.id ? { ...x, price: e.target.value } : x
+                                ),
+                              }))
+                            }
+                            className={inputClass}
+                          />
+                        </div>
+                        <div>
+                          <label className={labelClass}>Tagline</label>
+                          <input
+                            type="text"
+                            value={pkg.tagline}
+                            onChange={(e) =>
+                              onUpdateData((p) => ({
+                                ...p,
+                                packages: p.packages.map((x) =>
+                                  x.id === pkg.id ? { ...x, tagline: e.target.value } : x
+                                ),
+                              }))
+                            }
+                            className={inputClass}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              </div>
+            )}
+
+            {/* CONTACT & WHATSAPP */}
+            {tab === 'contact' && (
+              <div className="space-y-6">
+                <div>
+                  <h1 className="text-2xl font-semibold tracking-tight text-[#181816]">
+                    Contact &amp; WhatsApp
+                  </h1>
+                  <p className="text-sm text-[#6E6E66] mt-0.5">
+                    All booking buttons and contact links use these details.
+                  </p>
+                </div>
+
+                <section className="bg-white rounded-xl border border-[#E5E5E1] p-6">
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    {(
+                      [
+                        ['studioName', 'Studio Name'],
+                        ['phone', 'Call Phone Number'],
+                        ['whatsapp', 'WhatsApp Number (with country code)'],
+                        ['email', 'Email Address'],
+                        ['instagramHandle', 'Instagram Handle'],
+                        ['instagramUrl', 'Instagram Profile URL'],
+                        ['websiteUrl', 'Website URL'],
+                        ['address', 'Studio Address'],
+                      ] as const
+                    ).map(([field, label]) => (
+                      <div key={field}>
+                        <label className={labelClass}>{label}</label>
+                        <input
+                          type="text"
+                          value={data.contact[field]}
+                          onChange={(e) =>
+                            onUpdateData((p) => ({
+                              ...p,
+                              contact: { ...p.contact, [field]: e.target.value },
+                            }))
+                          }
+                          className={inputClass}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              </div>
+            )}
+          </main>
+        </div>
+      </div>
+    </div>
+  );
+}

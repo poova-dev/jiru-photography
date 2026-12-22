@@ -1,0 +1,42 @@
+import { Camera, Video, Heart, Baby, Sparkles } from 'lucide-react';
+import type { CategoryKey } from '../types';
+
+interface CategoryBarProps {
+  onSelectCategory: (category: CategoryKey) => void;
+}
+
+const CATEGORIES: { key: CategoryKey; label: string; icon: typeof Camera }[] = [
+  { key: 'wedding-photography', label: 'Wedding\nPhotography', icon: Camera },
+  { key: 'wedding-films', label: 'Wedding\nFilms', icon: Video },
+  { key: 'pre-post-wedding', label: 'Pre & Post\nWedding', icon: Heart },
+  { key: 'newborn', label: 'Newborn', icon: Baby },
+  { key: 'maternity', label: 'Maternity', icon: Sparkles },
+];
+
+export function CategoryBar({ onSelectCategory }: CategoryBarProps) {
+  return (
+    <div id="services" className="relative z-30 max-w-6xl mx-auto px-4 sm:px-8 -mt-14 sm:-mt-16 scroll-mt-24">
+      <div className="bg-[#F7F5F0] rounded-2xl shadow-[0_18px_45px_rgba(28,27,21,0.14)] border border-[#E4DEC9] overflow-hidden">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-[#DED7C7]">
+          {CATEGORIES.map((cat) => {
+            const Icon = cat.icon;
+            return (
+              <button
+                key={cat.key}
+                onClick={() => onSelectCategory(cat.key)}
+                className="group flex flex-col items-center justify-center py-6 px-3 sm:py-7 hover:bg-[#EFEAE0] transition-colors cursor-pointer last:col-span-2 sm:last:col-span-1"
+              >
+                <div className="w-11 h-11 rounded-full flex items-center justify-center text-[#1C1B15] group-hover:text-[#9A7A38] group-hover:scale-110 transition-all mb-2.5">
+                  <Icon className="w-7 h-7 stroke-[1.35]" />
+                </div>
+                <span className="text-[13px] sm:text-sm font-medium text-[#1C1B15] text-center leading-tight whitespace-pre-line">
+                  {cat.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
