@@ -60,10 +60,10 @@ export function HomeView({
       {/* Floating 5-Category Bar */}
       <CategoryBar onSelectCategory={onOpenCategory} />
 
-      {/* OUR PORTFOLIO — Captured Stories (matching ui model.jpeg) */}
-      <section className="max-w-7xl mx-auto px-5 sm:px-8 py-16 sm:py-24">
-        <div className="grid lg:grid-cols-12 gap-10 lg:gap-8 items-center">
-          <div className="lg:col-span-4 space-y-4">
+      {/* OUR PORTFOLIO — Captured Stories */}
+      <section className="max-w-7xl mx-auto px-5 sm:px-8 py-12 sm:py-24">
+        <div className="grid lg:grid-cols-12 gap-8 lg:gap-8 items-center">
+          <div className="lg:col-span-4 space-y-3.5 sm:space-y-4">
             <p className="text-[11px] font-medium tracking-[0.26em] text-[#8E7743] uppercase">
               Our Portfolio
             </p>
@@ -72,7 +72,7 @@ export function HomeView({
               <br />
               Stories
             </h2>
-            <p className="text-sm text-[#5A574B] leading-relaxed max-w-xs">
+            <p className="text-sm text-[#5A574B] leading-relaxed max-w-sm lg:max-w-xs">
               A glimpse of the love, emotions, and celebrations we’ve been a part of
               across weddings, outdoor shoots, newborn, and maternity sessions.
             </p>
@@ -86,13 +86,13 @@ export function HomeView({
           </div>
 
           {/* Infinite scrolling left-to-right gallery strip */}
-          <div className="lg:col-span-8 overflow-hidden marquee-wrapper [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]">
-            <div className="animate-marquee-right gap-4 sm:gap-5 pr-4 sm:pr-5">
+          <div className="lg:col-span-8 -mx-5 px-5 lg:mx-0 lg:px-0 overflow-hidden marquee-wrapper [mask-image:linear-gradient(to_right,transparent,black_4%,black_96%,transparent)]">
+            <div className="animate-marquee-right gap-3.5 sm:gap-5 pr-3.5 sm:pr-5">
               {[...previewAlbums, ...previewAlbums, ...previewAlbums, ...previewAlbums].map((album, idx) => (
                 <button
                   key={`${album.id}-${idx}`}
                   onClick={() => onOpenAlbum(album.id)}
-                  className="shrink-0 w-60 sm:w-64 md:w-72 aspect-[4/3.4] rounded-2xl overflow-hidden shadow-md bg-[#26251C] cursor-pointer focus:outline-none"
+                  className="shrink-0 w-48 sm:w-64 md:w-72 aspect-[4/3.4] rounded-2xl overflow-hidden shadow-md bg-[#26251C] cursor-pointer focus:outline-none"
                   aria-label={album.coupleName}
                 >
                   <img

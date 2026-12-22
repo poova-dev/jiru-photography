@@ -109,13 +109,13 @@ export function PortfolioView({
             </div>
 
             {selectedAlbum && (
-              <div className="flex flex-wrap items-start sm:items-center gap-6 md:gap-8 md:text-right border-t md:border-t-0 md:border-l border-[#D9BA77]/25 pt-4 md:pt-0 md:pl-8">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-start sm:items-center gap-4 sm:gap-6 md:gap-8 md:text-right border-t md:border-t-0 md:border-l border-[#D9BA77]/25 pt-4 md:pt-0 md:pl-8">
                 <div>
                   <p className="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.24em] uppercase text-[#D9BA77] mb-1">
                     <Calendar className="w-3 h-3" />
                     Date
                   </p>
-                  <p className="font-serif text-lg sm:text-xl text-[#F5F2EC] tracking-wide leading-tight">
+                  <p className="font-serif text-base sm:text-xl text-[#F5F2EC] tracking-wide leading-tight">
                     {selectedAlbum.date}
                   </p>
                 </div>
@@ -124,16 +124,16 @@ export function PortfolioView({
                     <MapPin className="w-3 h-3" />
                     Place
                   </p>
-                  <p className="font-serif text-lg sm:text-xl text-[#F5F2EC] tracking-wide leading-tight">
+                  <p className="font-serif text-base sm:text-xl text-[#F5F2EC] tracking-wide leading-tight">
                     {selectedAlbum.location}
                   </p>
                 </div>
-                <div>
+                <div className="col-span-2 sm:col-span-1">
                   <p className="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.24em] uppercase text-[#D9BA77] mb-1">
                     <Sparkles className="w-3 h-3" />
                     Event
                   </p>
-                  <p className="font-serif text-lg sm:text-xl text-[#F5F2EC] tracking-wide leading-tight">
+                  <p className="font-serif text-base sm:text-xl text-[#F5F2EC] tracking-wide leading-tight">
                     {selectedAlbum.eventTitle}
                   </p>
                 </div>
@@ -143,18 +143,18 @@ export function PortfolioView({
         </div>
       </div>
 
-      {/* Category Filter Bar — Cleanly centered and aligned */}
+      {/* Category Filter Bar — Scrollable on mobile, centered on desktop */}
       {!selectedAlbum && (
         <div className="bg-[#F7F5F0] border-b border-[#E2DBC9]">
-          <div className="max-w-7xl mx-auto px-5 sm:px-8 py-4">
-            <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
+          <div className="max-w-7xl mx-auto px-4 sm:px-8 py-3.5 sm:py-4">
+            <div className="flex items-center sm:flex-wrap sm:justify-center gap-2 sm:gap-3 overflow-x-auto no-scrollbar pb-0.5 sm:pb-0">
               {TABS.map((tab) => {
                 const active = activeCategory === tab.key;
                 return (
                   <button
                     key={tab.key}
                     onClick={() => handleTabChange(tab.key)}
-                    className={`px-5 py-2.5 rounded-full text-xs font-medium tracking-wide transition-all cursor-pointer whitespace-nowrap ${
+                    className={`shrink-0 px-4 sm:px-5 py-2 sm:py-2.5 rounded-full text-xs font-medium tracking-wide transition-all cursor-pointer whitespace-nowrap ${
                       active
                         ? 'bg-[#1C1B15] text-[#D9BA77] shadow-sm'
                         : 'bg-transparent text-[#4C493D] border border-[#D8D1C0] hover:border-[#D9BA77] hover:text-[#1C1B15]'
@@ -195,7 +195,7 @@ export function PortfolioView({
             </button>
           </div>
 
-          <div className="columns-1 sm:columns-2 lg:columns-3 gap-0 space-y-0">
+          <div className="columns-2 lg:columns-3 gap-0 space-y-0">
             {selectedAlbum.photos.map((photo, idx) => (
               <button
                 key={photo.id}
@@ -228,7 +228,7 @@ export function PortfolioView({
         (activeCategory === 'wedding-photography' ||
           activeCategory === 'pre-post-wedding') && (
           <div className="w-full animate-fade-in">
-            <div className="columns-1 sm:columns-2 lg:columns-3 gap-0 space-y-0">
+            <div className="columns-2 lg:columns-3 gap-0 space-y-0">
               {categoryAlbums.map((album, idx) => (
                 <button
                   key={album.id}
@@ -476,7 +476,7 @@ export function PortfolioView({
 
           return (
             <div className="w-full animate-fade-in">
-              <div className="columns-1 sm:columns-2 lg:columns-3 gap-0 space-y-0">
+              <div className="columns-2 lg:columns-3 gap-0 space-y-0">
                 {gallery.map((photo, idx) => (
                   <button
                     key={photo.id}

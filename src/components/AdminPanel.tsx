@@ -412,9 +412,36 @@ export function AdminPanel({
       {/* Main Grid */}
       <div className="max-w-[1360px] mx-auto px-4 sm:px-6 pt-6">
         <div className="grid lg:grid-cols-[240px_1fr] gap-6 items-start">
-          {/* Sidebar */}
-          <aside className="bg-white rounded-xl border border-[#E5E5E1] p-3 lg:sticky lg:top-[140px]">
-            <div className="space-y-5">
+          {/* Sidebar — Horizontal scrollable rail on mobile, vertical grouped sidebar on desktop */}
+          <aside className="bg-white rounded-xl border border-[#E5E5E1] p-2.5 lg:p-3 lg:sticky lg:top-[140px]">
+            {/* Mobile horizontal nav */}
+            <nav className="flex lg:hidden items-center gap-1.5 overflow-x-auto no-scrollbar">
+              {navGroups.flatMap((g) => g.items).map((item) => {
+                const Icon = item.icon;
+                const active = tab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => switchTab(item.id)}
+                    className={`shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                      active
+                        ? 'bg-[#181816] text-white'
+                        : 'text-[#44443E] bg-[#F4F4F2] hover:bg-[#EAEAE5]'
+                    }`}
+                  >
+                    <Icon
+                      className={`w-3.5 h-3.5 shrink-0 ${
+                        active ? 'text-[#D9BA77]' : 'text-[#8C8C84]'
+                      }`}
+                    />
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+
+            {/* Desktop grouped vertical nav */}
+            <div className="hidden lg:block space-y-5">
               {navGroups.map((group) => (
                 <div key={group.heading}>
                   <p className="px-3 mb-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#9A9A92]">

@@ -10,7 +10,7 @@ interface FooterProps {
 export function Footer({ data, onNavigate }: FooterProps) {
   return (
     <footer className="bg-[#15140F] text-[#D8D3C7] border-t border-white/10">
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 py-12">
+      <div className="max-w-7xl mx-auto px-5 sm:px-8 pt-12 pb-24 sm:pb-12">
         <div className="flex flex-col md:flex-row items-center justify-between gap-8 pb-8 border-b border-white/10">
           <button
             onClick={() => onNavigate('home', 'top')}
