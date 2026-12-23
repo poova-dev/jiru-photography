@@ -192,50 +192,52 @@ export function AboutPage({
 
       {/* OUR SPECIALITIES & VISION */}
       <section className="max-w-7xl mx-auto px-5 sm:px-8 py-16 sm:py-24">
-        <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-          {/* Specialities */}
-          <div className="lg:col-span-7">
-            <p className="text-[11px] font-medium tracking-[0.26em] text-[#8E7743] uppercase mb-2">
-              What We Do Best
-            </p>
-            <h2 className="font-serif text-3xl sm:text-5xl text-[#1C1B15] mb-8">
-              Our Specialities
-            </h2>
+        <div className="mb-8">
+          <p className="text-[11px] font-medium tracking-[0.26em] text-[#8E7743] uppercase mb-2">
+            What We Do Best
+          </p>
+          <h2 className="font-serif text-3xl sm:text-5xl text-[#1C1B15]">
+            Our Specialities
+          </h2>
+        </div>
 
-            <div className="grid sm:grid-cols-2 gap-4">
-              {SPECIALITIES.map((spec) => {
-                const Icon = spec.icon;
-                return (
-                  <div
-                    key={spec.label}
-                    className="flex items-center gap-4 p-4 sm:p-5 rounded-xl bg-[#F7F5F0] border border-[#E2DBC9] hover:border-[#D9BA77] transition-colors"
-                  >
-                    <div className="w-10 h-10 rounded-full bg-[#1C1B15] text-[#D9BA77] flex items-center justify-center shrink-0">
-                      <Icon className="w-4 h-4 stroke-[1.7]" />
-                    </div>
-                    <p className="text-sm font-medium text-[#1C1B15] leading-snug">
-                      {spec.label}
-                    </p>
+        <div className="grid lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
+          {/* Specialities — 3 evenly spaced rows */}
+          <div className="lg:col-span-7 grid sm:grid-cols-2 gap-4 content-stretch">
+            {SPECIALITIES.map((spec) => {
+              const Icon = spec.icon;
+              return (
+                <div
+                  key={spec.label}
+                  className="flex items-center gap-4 px-5 py-5 rounded-2xl bg-[#F7F5F0] border border-[#E2DBC9] hover:border-[#D9BA77] transition-colors h-full"
+                >
+                  <div className="w-10 h-10 rounded-full bg-[#1C1B15] text-[#D9BA77] flex items-center justify-center shrink-0">
+                    <Icon className="w-4 h-4 stroke-[1.7]" />
                   </div>
-                );
-              })}
-            </div>
+                  <p className="text-sm font-medium text-[#1C1B15] leading-snug">
+                    {spec.label}
+                  </p>
+                </div>
+              );
+            })}
           </div>
 
-          {/* Vision */}
-          <div className="lg:col-span-5">
-            <div className="rounded-2xl bg-[#F7F5F0] border border-[#D9BA77]/60 p-8 sm:p-10 shadow-sm">
-              <p className="text-[11px] font-medium tracking-[0.26em] text-[#8E7743] uppercase mb-2">
-                Our Vision
-              </p>
-              <h3 className="font-serif text-3xl text-[#1C1B15] leading-tight mb-4">
-                Turning Moments Into Timeless Memories
-              </h3>
-              <p className="text-sm sm:text-[15px] text-[#5A574B] leading-relaxed">
-                To turn every beautiful moment into a timeless memory through creative
-                photography and meaningful storytelling.
-              </p>
-              <div className="mt-6 pt-6 border-t border-[#E2DBC9]">
+          {/* Vision — Aligned top & bottom with the Specialities grid */}
+          <div className="lg:col-span-5 flex">
+            <div className="w-full rounded-2xl bg-[#F7F5F0] border border-[#D9BA77]/65 p-7 sm:p-9 shadow-sm flex flex-col justify-between">
+              <div>
+                <p className="text-[11px] font-medium tracking-[0.26em] text-[#8E7743] uppercase mb-2.5">
+                  Our Vision
+                </p>
+                <h3 className="font-serif text-3xl sm:text-[34px] text-[#1C1B15] leading-[1.12] mb-4">
+                  Turning Moments Into Timeless Memories
+                </h3>
+                <p className="text-sm sm:text-[15px] text-[#5A574B] leading-relaxed">
+                  To turn every beautiful moment into a timeless memory through creative
+                  photography and meaningful storytelling.
+                </p>
+              </div>
+              <div className="mt-6 pt-5 border-t border-[#E2DBC9]">
                 <p className="font-serif italic text-xl text-[#8E7743]">
                   Capturing Moments, Creating Memories.
                 </p>

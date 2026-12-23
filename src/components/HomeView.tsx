@@ -16,6 +16,14 @@ import { CategoryBar } from './CategoryBar';
 import { buildWhatsAppLink } from '../store/useSiteStore';
 import type { CategoryKey, SiteData } from '../types';
 
+const QUICK_CATEGORIES: { key: CategoryKey; label: string; image: string }[] = [
+  { key: 'wedding-photography', label: 'Wedding Photography', image: '/images/wedding-candid.jpg' },
+  { key: 'wedding-films', label: 'Wedding Films', image: '/images/hero-2.jpg' },
+  { key: 'pre-post-wedding', label: 'Pre & Post Wedding', image: '/images/prewedding-outdoor.jpg' },
+  { key: 'newborn', label: 'Newborn', image: '/images/newborn-1.jpg' },
+  { key: 'maternity', label: 'Maternity', image: '/images/maternity-1.jpg' },
+];
+
 interface HomeViewProps {
   data: SiteData;
   onOpenCategory: (category: CategoryKey) => void;
@@ -111,6 +119,45 @@ export function HomeView({
               ))}
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* EXPLORE CATEGORIES — Compact quick-access cards */}
+      <section className="max-w-7xl mx-auto px-5 sm:px-8 pb-16 sm:pb-24">
+        <div className="flex items-end justify-between gap-4 mb-7">
+          <div>
+            <p className="text-[11px] font-medium tracking-[0.26em] text-[#8E7743] uppercase mb-1.5">
+              Categories
+            </p>
+            <h2 className="font-serif text-3xl sm:text-4xl text-[#1C1B15] leading-tight">
+              Explore Our Galleries
+            </h2>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5 sm:gap-4">
+          {QUICK_CATEGORIES.map((cat) => (
+            <button
+              key={cat.key}
+              onClick={() => onOpenCategory(cat.key)}
+              className="group relative aspect-[3/3.6] rounded-2xl overflow-hidden bg-[#1C1B15] text-left cursor-pointer focus:outline-none shadow-sm hover:shadow-xl transition-shadow last:col-span-2 sm:last:col-span-1"
+            >
+              <img
+                src={cat.image}
+                alt={cat.label}
+                className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#1C1B15]/90 via-[#1C1B15]/25 to-transparent" />
+              <div className="absolute inset-x-0 bottom-0 p-3.5 sm:p-4 flex items-end justify-between gap-2">
+                <p className="font-serif text-lg sm:text-xl text-[#F5F2EC] leading-tight">
+                  {cat.label}
+                </p>
+                <span className="w-7 h-7 rounded-full border border-[#D9BA77]/70 text-[#D9BA77] flex items-center justify-center shrink-0 group-hover:bg-[#D9BA77] group-hover:text-[#1C1B15] transition-colors">
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </span>
+              </div>
+            </button>
+          ))}
         </div>
       </section>
 
@@ -278,7 +325,7 @@ export function HomeView({
       </section>
 
       {/* TESTIMONIALS — What Our Couples Say (dark olive strip matching mockup) */}
-      <section className="bg-[#1C1B15] text-[#F5F2EC] py-12 sm:py-16 border-y border-white/10">
+      <section className="bg-[#1C1B15] text-[#F5F2EC] py-12 sm:py-16 border-y border-white/10 overflow-hidden">
         <div className="max-w-7xl mx-auto px-5 sm:px-8">
           <div className="grid lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-3">
@@ -295,7 +342,7 @@ export function HomeView({
             {activeTestimonial && (
               <div
                 key={`quote-${activeTestimonial.id}`}
-                className="lg:col-span-5 flex items-start gap-4 animate-fade-in"
+                className="lg:col-span-5 flex items-start gap-4 animate-slide-ltr"
               >
                 <span className="font-serif text-5xl text-[#D9BA77] leading-none -mt-2 select-none">
                   “
@@ -310,7 +357,7 @@ export function HomeView({
               <div className="lg:col-span-4 flex items-center justify-between lg:justify-end gap-5">
                 <div
                   key={`author-${activeTestimonial.id}`}
-                  className="flex items-center gap-3 animate-fade-in"
+                  className="flex items-center gap-3 animate-slide-ltr"
                 >
                   <img
                     src={activeTestimonial.avatarUrl}

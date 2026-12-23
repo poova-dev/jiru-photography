@@ -91,7 +91,7 @@ export function Navbar({ data, activeView, onNavigate, onOpenBooking }: NavbarPr
               <button
                 key={item.label}
                 onClick={() => handleLink(item.view, item.sectionId)}
-                className={`relative text-[13px] tracking-wide font-medium transition-colors cursor-pointer pb-1 ${
+                className={`relative text-[13px] tracking-wide font-medium transition-colors cursor-pointer pb-1 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#D9BA77]/60 rounded-sm ${
                   isActive
                     ? 'text-[#D9BA77]'
                     : 'text-[#F2EFE9]/90 hover:text-[#D9BA77]'
