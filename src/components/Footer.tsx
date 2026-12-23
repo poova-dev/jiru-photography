@@ -90,13 +90,21 @@ export function Footer({ data, onNavigate }: FooterProps) {
           <p>
             © {new Date().getFullYear()} {data.contact.studioName}. All rights reserved.
           </p>
-          <button
-            onClick={() => onNavigate('admin')}
-            className="inline-flex items-center gap-1.5 text-[#D9BA77]/80 hover:text-[#D9BA77] transition-colors cursor-pointer"
-          >
-            <Lock className="w-3 h-3" />
-            Admin Panel
-          </button>
+          <div className="flex items-center gap-5">
+            <button
+              onClick={() => onNavigate('privacy-policy')}
+              className="hover:text-[#D9BA77] transition-colors cursor-pointer"
+            >
+              Privacy Policy
+            </button>
+            <button
+              onClick={() => onNavigate('admin')}
+              className="inline-flex items-center gap-1.5 text-[#D9BA77]/80 hover:text-[#D9BA77] transition-colors cursor-pointer"
+            >
+              <Lock className="w-3 h-3" />
+              Admin Panel
+            </button>
+          </div>
         </div>
       </div>
     </footer>

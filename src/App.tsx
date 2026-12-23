@@ -7,6 +7,7 @@ import { ServicesPage } from './components/ServicesPage';
 import { PackagesPage } from './components/PackagesPage';
 import { ContactPage } from './components/ContactPage';
 import { AdminPanel } from './components/AdminPanel';
+import { PrivacyPolicyPage } from './components/PrivacyPolicyPage';
 import { NotFoundPage } from './components/NotFoundPage';
 import { Footer } from './components/Footer';
 import { BookingModal } from './components/BookingModal';
@@ -21,6 +22,7 @@ type ViewMode =
   | 'portfolio'
   | 'packages'
   | 'contact'
+  | 'privacy-policy'
   | 'admin'
   | 'not-found';
 
@@ -32,6 +34,8 @@ const PATH_TO_VIEW: Record<string, ViewMode> = {
   '/portfolio': 'portfolio',
   '/packages': 'packages',
   '/contact': 'contact',
+  '/privacy-policy': 'privacy-policy',
+  '/privacy': 'privacy-policy',
   '/admin': 'admin',
 };
 
@@ -42,6 +46,7 @@ const VIEW_TO_PATH: Record<Exclude<ViewMode, 'not-found'>, string> = {
   portfolio: '/portfolio',
   packages: '/packages',
   contact: '/contact',
+  'privacy-policy': '/privacy-policy',
   admin: '/admin',
 };
 
@@ -82,6 +87,7 @@ export default function App() {
       'portfolio',
       'packages',
       'contact',
+      'privacy-policy',
       'admin',
     ];
     if (dedicatedPages.includes(targetView as Exclude<ViewMode, 'home' | 'not-found'>)) {
@@ -204,6 +210,13 @@ export default function App() {
             data={data}
             onBackHome={() => handleNavigate('home', 'top')}
             onOpenBooking={handleOpenBooking}
+          />
+        )}
+
+        {view === 'privacy-policy' && (
+          <PrivacyPolicyPage
+            data={data}
+            onBackHome={() => handleNavigate('home', 'top')}
           />
         )}
 
