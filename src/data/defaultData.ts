@@ -502,14 +502,14 @@ export const DEFAULT_SITE_DATA: SiteData = {
   ],
   about: {
     eyebrow: 'ABOUT JIRU PHOTOGRAPHY',
-    headline: 'More Than a Photography Team',
+    headline: 'Every Moment Has a Story. We Make It Last Forever.',
     description:
-      'We are a passionate team of photographers and filmmakers based in Madurai, dedicated to capturing real emotions, beautiful stories, and timeless memories across weddings, outdoor shoots, newborn sessions, and maternity portraits.',
+      'Welcome to JIRU PHOTOGRAPHY, a professional wedding photography brand based in Madurai, Tamil Nadu, capturing beautiful stories and unforgettable moments across Tamil Nadu. Founded and led by Sundar, our journey in the photography industry began in 2007. With years of hands-on experience and over 6 years of business experience, we have developed a passion for capturing weddings through creativity, emotion, and artistic storytelling.',
     imageUrl: '/images/about-photographer.jpg',
     stats: [
-      { value: '10+', label: 'Years of Experience' },
-      { value: '500+', label: 'Happy Couples' },
-      { value: '1000+', label: 'Events Covered' },
+      { value: 'Since 2007', label: 'Photography Journey' },
+      { value: '6+ Years', label: 'In Business' },
+      { value: 'Madurai', label: 'Serving Across Tamil Nadu' },
     ],
   },
   testimonials: [
@@ -549,7 +549,7 @@ export const DEFAULT_SITE_DATA: SiteData = {
     email: 'hello@jiruphotography.com',
     instagramHandle: '@jiruphotography',
     instagramUrl: 'https://instagram.com/jiruphotography',
-    websiteUrl: 'https://jiruphotography.com',
-    address: 'Madurai, Tamil Nadu, India',
+    websiteUrl: 'https://www.google.com/maps?q=9.934417,78.0475',
+    address: 'Madurai, Tamil Nadu, India (9°56\'03.9"N 78°02\'51.0"E)',
   },
 };

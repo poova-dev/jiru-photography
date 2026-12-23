@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { Navbar } from './components/Navbar';
 import { HomeView } from './components/HomeView';
 import { PortfolioView } from './components/PortfolioView';
@@ -7,6 +7,7 @@ import { ServicesPage } from './components/ServicesPage';
 import { PackagesPage } from './components/PackagesPage';
 import { ContactPage } from './components/ContactPage';
 import { AdminPanel } from './components/AdminPanel';
+import { NotFoundPage } from './components/NotFoundPage';
 import { Footer } from './components/Footer';
 import { BookingModal } from './components/BookingModal';
 import { FloatingActions } from './components/FloatingActions';
@@ -20,19 +21,62 @@ type ViewMode =
   | 'portfolio'
   | 'packages'
   | 'contact'
-  | 'admin';
+  | 'admin'
+  | 'not-found';
+
+const PATH_TO_VIEW: Record<string, ViewMode> = {
+  '/': 'home',
+  '/index.html': 'home',
+  '/about': 'about',
+  '/services': 'services',
+  '/portfolio': 'portfolio',
+  '/packages': 'packages',
+  '/contact': 'contact',
+  '/admin': 'admin',
+};
+
+const VIEW_TO_PATH: Record<Exclude<ViewMode, 'not-found'>, string> = {
+  home: '/',
+  about: '/about',
+  services: '/services',
+  portfolio: '/portfolio',
+  packages: '/packages',
+  contact: '/contact',
+  admin: '/admin',
+};
+
+function getInitialView(): ViewMode {
+  const path = window.location.pathname.replace(/\/+$/, '') || '/';
+  return PATH_TO_VIEW[path] ?? 'not-found';
+}
 
 export default function App() {
   const { data, updateData, resetToDefaults } = useSiteStore();
-  const [view, setView] = useState<ViewMode>('home');
+  const [view, setView] = useState<ViewMode>(getInitialView);
   const [portfolioCategory, setPortfolioCategory] = useState<CategoryKey>('wedding-photography');
   const [selectedAlbumId, setSelectedAlbumId] = useState<string | null>(null);
   const [adminTab, setAdminTab] = useState<string>('branding');
   const [bookingOpen, setBookingOpen] = useState(false);
   const [bookingService, setBookingService] = useState<string | undefined>(undefined);
 
+  useEffect(() => {
+    const onPopState = () => {
+      setView(getInitialView());
+      setSelectedAlbumId(null);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const pushRoute = (nextView: Exclude<ViewMode, 'not-found'>) => {
+    const targetPath = VIEW_TO_PATH[nextView];
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({}, '', targetPath);
+    }
+  };
+
   const handleNavigate = useCallback((targetView: string, sectionId?: string) => {
-    const dedicatedPages: ViewMode[] = [
+    const dedicatedPages: Exclude<ViewMode, 'home' | 'not-found'>[] = [
       'about',
       'services',
       'portfolio',
@@ -40,16 +84,19 @@ export default function App() {
       'contact',
       'admin',
     ];
-    if (dedicatedPages.includes(targetView as ViewMode)) {
+    if (dedicatedPages.includes(targetView as Exclude<ViewMode, 'home' | 'not-found'>)) {
       if (targetView === 'portfolio') {
         setSelectedAlbumId(null);
       }
-      setView(targetView as ViewMode);
+      const next = targetView as Exclude<ViewMode, 'home' | 'not-found'>;
+      setView(next);
+      pushRoute(next);
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
 
     setView('home');
+    pushRoute('home');
     setSelectedAlbumId(null);
     if (sectionId && sectionId !== 'top') {
       window.setTimeout(() => {
@@ -65,6 +112,7 @@ export default function App() {
     setPortfolioCategory(category);
     setSelectedAlbumId(null);
     setView('portfolio');
+    pushRoute('portfolio');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
@@ -75,6 +123,7 @@ export default function App() {
         setPortfolioCategory(album.category);
         setSelectedAlbumId(albumId);
         setView('portfolio');
+        pushRoute('portfolio');
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     },
@@ -89,6 +138,7 @@ export default function App() {
   const handleOpenAdminTab = useCallback((tabId: string) => {
     setAdminTab(tabId);
     setView('admin');
+    pushRoute('admin');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
@@ -164,6 +214,13 @@ export default function App() {
             onUpdateData={updateData}
             onReset={resetToDefaults}
             onBackHome={() => handleNavigate('home', 'top')}
+          />
+        )}
+
+        {view === 'not-found' && (
+          <NotFoundPage
+            onBackHome={() => handleNavigate('home', 'top')}
+            onOpenPortfolio={() => handleNavigate('portfolio')}
           />
         )}
       </main>

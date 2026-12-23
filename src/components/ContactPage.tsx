@@ -1,4 +1,4 @@
-import { ArrowLeft, Phone, Mail, Instagram, Globe, MapPin, MessageCircle } from 'lucide-react';
+import { ArrowLeft, Phone, Mail, Instagram, MapPin, MessageCircle } from 'lucide-react';
 import { buildWhatsAppLink } from '../store/useSiteStore';
 import type { SiteData } from '../types';
 
@@ -108,19 +108,19 @@ export function ContactPage({
           </a>
 
           <a
-            href={data.contact.websiteUrl}
+            href="https://www.google.com/maps?q=9.934417,78.0475"
             target="_blank"
             rel="noopener noreferrer"
             className="flex flex-col items-center text-center p-7 rounded-2xl bg-[#F7F5F0] border border-[#E2DBC9] hover:border-[#D9BA77] hover:shadow-md transition-all sm:col-span-2 lg:col-span-1"
           >
             <div className="w-11 h-11 rounded-full bg-[#1C1B15] text-[#D9BA77] flex items-center justify-center mb-3.5">
-              <Globe className="w-4 h-4" />
+              <MapPin className="w-4 h-4" />
             </div>
             <p className="text-[10px] tracking-[0.2em] uppercase text-[#7E7866] mb-1">
-              Website
+              Location
             </p>
-            <p className="text-xs font-semibold text-[#1C1B15] truncate max-w-full">
-              {data.contact.websiteUrl.replace(/^https?:\/\//, '')}
+            <p className="text-xs font-semibold text-[#1C1B15]">
+              9°56'03.9"N 78°02'51.0"E
             </p>
           </a>
         </div>
