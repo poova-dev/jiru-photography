@@ -550,6 +550,6 @@ export const DEFAULT_SITE_DATA: SiteData = {
     instagramHandle: '@jiruphotography',
     instagramUrl: 'https://instagram.com/jiruphotography',
     websiteUrl: 'https://www.google.com/maps?q=9.934417,78.0475',
-    address: 'Madurai, Tamil Nadu, India (9°56\'03.9"N 78°02\'51.0"E)',
+    address: 'Madurai, Tamil Nadu, India',
   },
 };

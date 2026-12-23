@@ -120,7 +120,7 @@ export function ContactPage({
               Location
             </p>
             <p className="text-xs font-semibold text-[#1C1B15]">
-              9°56'03.9"N 78°02'51.0"E
+              Jiru Photography
             </p>
           </a>
         </div>

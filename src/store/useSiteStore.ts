@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { DEFAULT_SITE_DATA } from '../data/defaultData';
 import type { SiteData } from '../types';
 
-const STORAGE_KEY = 'jiru_photography_site_data_v2';
+const STORAGE_KEY = 'jiru_photography_site_data_v3';
 
 function loadSiteData(): SiteData {
   try {

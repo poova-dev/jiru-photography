@@ -16,6 +16,14 @@ const SERVICE_ICONS: Record<CategoryKey, typeof Camera> = {
   maternity: Sparkles,
 };
 
+const SERVICE_IMAGES: Record<CategoryKey, string> = {
+  'wedding-photography': '/images/wedding-candid.jpg',
+  'wedding-films': '/images/hero-2.jpg',
+  'pre-post-wedding': '/images/prewedding-outdoor.jpg',
+  newborn: '/images/newborn-1.jpg',
+  maternity: '/images/maternity-1.jpg',
+};
+
 export function ServicesPage({
   data,
   onBackHome,
@@ -47,47 +55,81 @@ export function ServicesPage({
         </div>
       </div>
 
-      {/* Services Grid */}
-      <section className="max-w-7xl mx-auto px-5 sm:px-8 py-16 sm:py-20">
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {data.services.map((srv) => {
-            const Icon = SERVICE_ICONS[srv.categoryKey] ?? Camera;
-            return (
+      {/* Alternating Left & Right Service Cards */}
+      <section className="max-w-6xl mx-auto px-5 sm:px-8 py-14 sm:py-20 space-y-8 sm:space-y-12">
+        {data.services.map((srv, idx) => {
+          const Icon = SERVICE_ICONS[srv.categoryKey] ?? Camera;
+          const imageUrl = SERVICE_IMAGES[srv.categoryKey] ?? '/images/hero-1.jpg';
+          const isReversed = idx % 2 === 1;
+
+          return (
+            <article
+              key={srv.id}
+              className="group grid lg:grid-cols-12 bg-[#F7F5F0] rounded-3xl overflow-hidden border border-[#E2DBC9] hover:border-[#D9BA77] shadow-sm hover:shadow-xl transition-all duration-300"
+            >
+              {/* Image Side */}
               <div
-                key={srv.id}
-                className="rounded-2xl bg-[#F7F5F0] border border-[#E2DBC9] p-8 flex flex-col justify-between hover:border-[#D9BA77] hover:shadow-lg transition-all"
+                className={`lg:col-span-6 relative aspect-[4/3] lg:aspect-auto lg:min-h-[360px] overflow-hidden bg-[#1C1B15] ${
+                  isReversed ? 'lg:order-2' : 'lg:order-1'
+                }`}
               >
-                <div>
-                  <div className="w-12 h-12 rounded-full bg-[#1C1B15] text-[#D9BA77] flex items-center justify-center mb-5">
-                    <Icon className="w-5 h-5 stroke-[1.6]" />
+                <img
+                  src={imageUrl}
+                  alt={srv.title}
+                  className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#1C1B15]/30 via-transparent to-transparent" />
+              </div>
+
+              {/* Content Side */}
+              <div
+                className={`lg:col-span-6 p-7 sm:p-10 lg:p-12 flex flex-col justify-center ${
+                  isReversed ? 'lg:order-1' : 'lg:order-2'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-4 mb-6">
+                  <div className="flex items-center gap-3">
+                    <div className="w-11 h-11 rounded-full bg-[#1C1B15] text-[#D9BA77] flex items-center justify-center shrink-0">
+                      <Icon className="w-5 h-5 stroke-[1.6]" />
+                    </div>
+                    <span className="text-[11px] font-medium tracking-[0.22em] uppercase text-[#8E7743]">
+                      {srv.subtitle}
+                    </span>
                   </div>
-                  <h2 className="font-serif text-3xl text-[#1C1B15] leading-tight mb-3">
-                    {srv.title}
-                  </h2>
-                  <p className="text-sm text-[#5A574B] leading-relaxed mb-8">
-                    {srv.description}
-                  </p>
+                  <span className="font-serif text-3xl text-[#D9BA77]/80 leading-none select-none">
+                    {String(idx + 1).padStart(2, '0')}
+                  </span>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3 pt-5 border-t border-[#E2DBC9]">
+                <h2 className="font-serif text-3xl sm:text-4xl lg:text-[42px] text-[#1C1B15] leading-[1.08] mb-4">
+                  {srv.title}
+                </h2>
+
+                <div className="w-12 h-[1px] bg-[#D9BA77] mb-5" />
+
+                <p className="text-sm sm:text-[15px] text-[#5A574B] leading-relaxed mb-8">
+                  {srv.description}
+                </p>
+
+                <div className="flex flex-wrap items-center gap-3">
                   <button
                     onClick={() => onOpenCategory(srv.categoryKey)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#3A382C]/35 text-[#1C1B15] text-xs font-semibold hover:bg-[#1C1B15] hover:text-[#F5F2EC] transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#1C1B15] text-[#F5F2EC] text-xs font-semibold tracking-wide hover:bg-[#323025] transition-colors cursor-pointer"
                   >
                     View Gallery
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                   <button
                     onClick={() => onOpenBooking(srv.title)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#D9BA77] text-[#1C1B15] text-xs font-semibold hover:bg-[#C8A760] transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#D9BA77] text-[#1C1B15] text-xs font-semibold tracking-wide hover:bg-[#C8A760] transition-colors cursor-pointer"
                   >
-                    Enquire
+                    Enquire Now
                   </button>
                 </div>
               </div>
-            );
-          })}
-        </div>
+            </article>
+          );
+        })}
       </section>
     </div>
   );
