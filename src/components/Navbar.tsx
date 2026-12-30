@@ -28,9 +28,10 @@ export function JiruLogo({ logoUrl, compact = false }: { logoUrl: string | null;
         <span className="h-[1px] w-3 bg-[#D9BA77]/70" />
       </div>
       <span
-        className={`font-serif ${compact ? 'text-xl' : 'text-2xl'} tracking-[0.18em] font-medium text-[#F5F2EC]`}
+        className={`font-serif inline-flex items-baseline ${compact ? 'text-xl' : 'text-2xl'} tracking-[0.18em] font-medium text-[#F5F2EC]`}
       >
-        JIRU
+        <span className="inline-block text-[0.86em] -translate-y-[0.06em]">J</span>
+        <span>IRU</span>
       </span>
       <span className="text-[8px] tracking-[0.34em] text-[#D9BA77]/90 uppercase mt-0.5">
         Photography

@@ -94,6 +94,8 @@ export interface AboutInfo {
 
 export interface SiteData {
   logoUrl: string | null;
+  deliverablesVideoUrl?: string;
+  qualityVideoUrl?: string;
   heroSlides: HeroSlide[];
   services: ServiceItem[];
   albums: ClientAlbum[];

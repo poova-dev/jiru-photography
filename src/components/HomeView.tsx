@@ -4,6 +4,7 @@ import {
   ChevronLeft,
   ChevronRight,
   MessageCircle,
+  Play,
   Star,
   Check,
   Phone,
@@ -100,23 +101,87 @@ export function HomeView({
             </button>
           </div>
 
-          {/* Infinite scrolling left-to-right gallery strip */}
-          <div className="lg:col-span-8 -mx-5 px-5 lg:mx-0 lg:px-0 overflow-hidden marquee-wrapper [mask-image:linear-gradient(to_right,transparent,black_4%,black_96%,transparent)]">
-            <div className="animate-marquee-right gap-3.5 sm:gap-5 pr-3.5 sm:pr-5">
-              {[...previewAlbums, ...previewAlbums, ...previewAlbums, ...previewAlbums].map((album, idx) => (
-                <button
-                  key={`${album.id}-${idx}`}
-                  onClick={() => onOpenAlbum(album.id)}
-                  className="shrink-0 w-48 sm:w-64 md:w-72 aspect-[4/3.4] rounded-2xl overflow-hidden shadow-md bg-[#26251C] cursor-pointer focus:outline-none"
-                  aria-label={album.coupleName}
-                >
+          {/* Infinite scrolling left-to-right gallery strip with black edge fade */}
+          <div className="lg:col-span-8 -mx-5 sm:mx-0">
+            <div className="relative overflow-hidden sm:rounded-2xl marquee-wrapper">
+              <div className="animate-marquee-right gap-3.5 sm:gap-5 pr-3.5 sm:pr-5">
+                {[...previewAlbums, ...previewAlbums, ...previewAlbums, ...previewAlbums].map((album, idx) => (
+                  <button
+                    key={`${album.id}-${idx}`}
+                    onClick={() => onOpenAlbum(album.id)}
+                    className="group relative shrink-0 w-48 sm:w-64 md:w-72 aspect-[4/3.4] rounded-2xl overflow-hidden shadow-md bg-[#26251C] cursor-pointer focus:outline-none text-left"
+                    aria-label={album.coupleName}
+                  >
+                    <img
+                      src={album.coverUrl}
+                      alt={album.coupleName}
+                      className="w-full h-full object-cover block"
+                    />
+                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1C1B15]/85 via-[#1C1B15]/35 to-transparent px-3.5 pb-3 pt-8">
+                      <p className="font-serif text-base sm:text-lg text-[#F5F2EC] leading-tight truncate">
+                        {album.coupleName}
+                      </p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+              {/* Left & right black feather fade */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 left-0 w-14 sm:w-24 bg-gradient-to-r from-[#1C1B15] via-[#1C1B15]/55 to-transparent z-10"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 right-0 w-14 sm:w-24 bg-gradient-to-l from-[#1C1B15] via-[#1C1B15]/55 to-transparent z-10"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ALBUM DELIVERABLES — Video Showcase under Captured Stories */}
+      <section className="max-w-7xl mx-auto px-5 sm:px-8 pb-14 sm:pb-20">
+        <div className="rounded-3xl bg-[#1C1B15] text-[#F5F2EC] overflow-hidden border border-white/10 shadow-xl">
+          <div className="grid lg:grid-cols-12 items-center">
+            <div className="lg:col-span-5 p-7 sm:p-10 lg:p-12 space-y-4">
+              <p className="text-[11px] font-medium tracking-[0.26em] text-[#D9BA77] uppercase">
+                Album Deliverables
+              </p>
+              <h2 className="font-serif text-3xl sm:text-4xl leading-[1.08]">
+                Handcrafted Albums &amp; Packaging
+              </h2>
+              <p className="text-sm text-[#DDD7CA]/85 font-light leading-relaxed max-w-sm">
+                A closer look at how we finish, pack, and hand over your wedding albums
+                and keepsakes with lasting print quality.
+              </p>
+            </div>
+            <div className="lg:col-span-7 relative aspect-video bg-[#14130F]">
+              {data.deliverablesVideoUrl ? (
+                <video
+                  src={data.deliverablesVideoUrl}
+                  poster="/images/packages-rings.jpg"
+                  controls
+                  playsInline
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="relative w-full h-full flex items-center justify-center">
                   <img
-                    src={album.coverUrl}
-                    alt={album.coupleName}
-                    className="w-full h-full object-cover block"
+                    src="/images/packages-rings.jpg"
+                    alt="Album deliverables preview"
+                    className="absolute inset-0 w-full h-full object-cover opacity-55"
                   />
-                </button>
-              ))}
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#1C1B15]/75 via-[#1C1B15]/25 to-transparent" />
+                  <div className="relative z-10 flex flex-col items-center gap-3 text-center px-6">
+                    <span className="w-16 h-16 rounded-full border border-[#D9BA77]/85 bg-[#1C1B15]/50 backdrop-blur-xs text-[#D9BA77] flex items-center justify-center">
+                      <Play className="w-6 h-6 ml-0.5 stroke-[1.5]" />
+                    </span>
+                    <p className="text-[11px] tracking-[0.24em] uppercase text-[#F5F2EC]/90">
+                      Deliverables Reel Coming Soon
+                    </p>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -161,48 +226,84 @@ export function HomeView({
         </div>
       </section>
 
-      {/* WEDDING PACKAGES BANNER (Full-bleed dark olive + gold rings matching mockup) */}
+      {/* DELIVERABLES & QUALITY BANNER + OFFERS */}
       <section
         id="packages"
         className="relative bg-[#1C1B15] overflow-hidden scroll-mt-20"
       >
-        {/* Background banner */}
-        <div className="relative min-h-[300px] sm:min-h-[340px] flex items-center">
-          <img
-            src="/images/packages-rings.jpg"
-            alt="Wedding rings"
-            className="absolute inset-0 w-full h-full object-cover object-right opacity-85"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#1C1B15] via-[#1C1B15]/80 to-[#1C1B15]/15" />
+        {/* Video Showcase Banner */}
+        <div className="relative min-h-[340px] sm:min-h-[420px] flex items-center">
+          {data.qualityVideoUrl ? (
+            <video
+              src={data.qualityVideoUrl}
+              poster="/images/packages-rings.jpg"
+              autoPlay
+              muted
+              loop
+              playsInline
+              className="absolute inset-0 w-full h-full object-cover opacity-75"
+            />
+          ) : (
+            <img
+              src="/images/packages-rings.jpg"
+              alt="Deliverables and print quality"
+              className="absolute inset-0 w-full h-full object-cover object-right opacity-85"
+            />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-r from-[#1C1B15] via-[#1C1B15]/82 to-[#1C1B15]/25" />
 
           <div className="relative z-10 max-w-7xl mx-auto w-full px-5 sm:px-8 py-16">
-            <div className="max-w-lg">
-              <p className="text-[11px] font-medium tracking-[0.26em] text-[#D9BA77] uppercase mb-3">
-                Wedding Packages
-              </p>
-              <h2 className="font-serif text-4xl sm:text-5xl text-[#F5F2EC] leading-[1.08] mb-4">
-                Tailored Packages
-                <br />
-                for Your Big Day
-              </h2>
-              <p className="text-sm text-[#E4DFD4]/85 font-light leading-relaxed mb-7 max-w-sm">
-                From intimate ceremonies to grand celebrations, choose a package that
-                fits your story.
-              </p>
-              <button
-                onClick={() => setShowPackagesDetail((v) => !v)}
-                className="inline-flex items-center gap-2.5 px-7 py-3 rounded-full bg-[#D9BA77] text-[#1C1B15] text-xs font-semibold tracking-wide hover:bg-[#C8A760] transition-all cursor-pointer"
-              >
-                {showPackagesDetail ? 'Hide Packages' : 'Explore Packages'}
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
+            <div className="grid lg:grid-cols-12 gap-8 items-center">
+              <div className="lg:col-span-6">
+                <p className="text-[11px] font-medium tracking-[0.26em] text-[#D9BA77] uppercase mb-3">
+                  Our Craft
+                </p>
+                <h2 className="font-serif text-4xl sm:text-5xl text-[#F5F2EC] leading-[1.08] mb-4">
+                  Deliverables
+                  <br />
+                  &amp; Quality
+                </h2>
+                <p className="text-sm text-[#E4DFD4]/85 font-light leading-relaxed mb-7 max-w-sm">
+                  See our work style, album finish, and complete quality standards — all
+                  in one place before you choose your offer.
+                </p>
+                <button
+                  onClick={() => setShowPackagesDetail((v) => !v)}
+                  className="inline-flex items-center gap-2.5 px-7 py-3 rounded-full bg-[#D9BA77] text-[#1C1B15] text-xs font-semibold tracking-wide hover:bg-[#C8A760] transition-all cursor-pointer"
+                >
+                  {showPackagesDetail ? 'Hide Offer Notes' : 'Explore Offers'}
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              {data.qualityVideoUrl && (
+                <div className="lg:col-span-6">
+                  <div className="rounded-2xl overflow-hidden border border-white/15 shadow-2xl aspect-video bg-[#14130F]">
+                    <video
+                      src={data.qualityVideoUrl}
+                      poster="/images/packages-rings.jpg"
+                      controls
+                      playsInline
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>
 
-        {/* Packages displayed directly on the main page (requested by client!) */}
+        {/* 3 Offers displayed directly on the main page (ready for final Instagram offer copy) */}
         <div className="bg-[#232219] border-t border-white/10">
           <div className="max-w-7xl mx-auto px-5 sm:px-8 py-14 sm:py-16">
+            <div className="text-center max-w-xl mx-auto mb-10">
+              <p className="text-[11px] font-medium tracking-[0.26em] text-[#D9BA77] uppercase mb-2">
+                Exclusive Offers
+              </p>
+              <h3 className="font-serif text-3xl sm:text-4xl text-[#F5F2EC] leading-tight">
+                Featured Offers &amp; Albums
+              </h3>
+            </div>
             <div className="grid md:grid-cols-3 gap-6">
               {data.packages.map((pkg) => (
                 <div
@@ -261,15 +362,15 @@ export function HomeView({
                     }`}
                   >
                     <MessageCircle className="w-3.5 h-3.5" />
-                    Book Package on WhatsApp
+                    Claim Offer on WhatsApp
                   </button>
                 </div>
               ))}
             </div>
             {showPackagesDetail && (
               <p className="text-center text-xs text-[#CFCAC0] mt-6">
-                All packages are customizable based on event days, locations, and album
-                preferences. Tap any package above to message us directly on WhatsApp.
+                All offers are customizable based on event days, locations, and album
+                preferences. Tap any offer above to message us directly on WhatsApp.
               </p>
             )}
           </div>
@@ -483,7 +584,7 @@ export function HomeView({
               Location
             </p>
             <p className="text-xs font-semibold text-[#1C1B15]">
-              Jiru Photography
+              Madurai
             </p>
           </a>
         </div>

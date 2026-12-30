@@ -25,14 +25,13 @@ export function PackagesPage({
             Back to Home
           </button>
           <p className="text-[11px] tracking-[0.28em] uppercase text-[#D9BA77] mb-2">
-            Wedding Packages
+            Exclusive Offers
           </p>
           <h1 className="font-serif text-4xl sm:text-5xl md:text-6xl leading-none">
-            Tailored Packages
+            Featured Offers &amp; Albums
           </h1>
           <p className="text-xs sm:text-sm text-[#D6D0C4] mt-3 max-w-xl">
-            From intimate ceremonies to grand celebrations, choose a package crafted to
-            preserve every emotion of your big day.
+            Explore our work style, album finish, and current offers — all in one place.
           </p>
         </div>
       </div>
@@ -97,14 +96,14 @@ export function PackagesPage({
                 }`}
               >
                 <MessageCircle className="w-3.5 h-3.5" />
-                Book Package on WhatsApp
+                Claim Offer on WhatsApp
               </button>
             </div>
           ))}
         </div>
 
         <p className="text-center text-xs text-[#6B6656] mt-10 max-w-2xl mx-auto leading-relaxed">
-          All packages are customizable based on event days, locations, and album
+          All offers are customizable based on event days, locations, and album
           preferences. Reach out directly on WhatsApp or call us for a custom quote.
         </p>
       </section>

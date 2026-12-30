@@ -120,7 +120,7 @@ export function ContactPage({
               Location
             </p>
             <p className="text-xs font-semibold text-[#1C1B15]">
-              Jiru Photography
+              Madurai
             </p>
           </a>
         </div>
