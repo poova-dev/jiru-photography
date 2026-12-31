@@ -131,11 +131,11 @@ export function HomeView({
               {/* Left & right black feather fade */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 left-0 w-14 sm:w-24 bg-gradient-to-r from-[#1C1B15] via-[#1C1B15]/55 to-transparent z-10"
+                className="pointer-events-none absolute inset-y-0 left-0 w-8 sm:w-20 bg-gradient-to-r from-[#1C1B15] via-[#1C1B15]/50 to-transparent z-10"
               />
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 right-0 w-14 sm:w-24 bg-gradient-to-l from-[#1C1B15] via-[#1C1B15]/55 to-transparent z-10"
+                className="pointer-events-none absolute inset-y-0 right-0 w-8 sm:w-20 bg-gradient-to-l from-[#1C1B15] via-[#1C1B15]/50 to-transparent z-10"
               />
             </div>
           </div>
@@ -390,10 +390,17 @@ export function HomeView({
             <div className="relative rounded-2xl overflow-hidden shadow-xl bg-[#26251C] aspect-[4/3]">
               <img
                 src={data.about.imageUrl}
-                alt="Jiru Photography founder portrait"
-                className="w-full h-full object-cover object-top"
+                alt="Sundar — Founder of Jiru Photography"
+                className="w-full h-full object-cover object-[center_59%]"
               />
-              <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#1C1B15]/55 to-transparent" />
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1C1B15]/85 via-[#1C1B15]/30 to-transparent px-5 pb-4 pt-12">
+                <p className="font-serif text-xl sm:text-2xl text-[#F5F2EC] leading-tight">
+                  Sundar
+                </p>
+                <p className="text-[10px] tracking-[0.2em] uppercase text-[#D9BA77] mt-0.5">
+                  Founder – JIRU PHOTOGRAPHY
+                </p>
+              </div>
             </div>
           </div>
 

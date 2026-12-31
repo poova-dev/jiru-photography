@@ -1419,8 +1419,8 @@ export function AdminPanel({
                       <div className="aspect-[4/3] rounded-lg overflow-hidden bg-[#181816]">
                         <img
                           src={data.about.imageUrl}
-                          alt="About portrait"
-                          className="w-full h-full object-cover object-top"
+                          alt="Sundar — Founder portrait"
+                          className="w-full h-full object-cover object-[center_59%]"
                         />
                       </div>
                       <label className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-[#E2E2DE] text-xs font-medium text-[#3A3A35] hover:bg-[#F4F4F2] cursor-pointer">

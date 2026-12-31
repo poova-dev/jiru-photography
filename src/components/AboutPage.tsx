@@ -86,7 +86,7 @@ export function AboutPage({
               <img
                 src={data.about.imageUrl}
                 alt="Sundar — Founder of Jiru Photography"
-                className="w-full h-full object-cover object-top"
+                className="w-full h-full object-cover object-bottom"
               />
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1C1B15]/85 via-[#1C1B15]/30 to-transparent p-6">
                 <p className="font-serif text-2xl text-[#F5F2EC] leading-tight">Sundar</p>
