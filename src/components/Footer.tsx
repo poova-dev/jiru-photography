@@ -1,4 +1,4 @@
-import { Instagram, Mail, Phone, Lock } from 'lucide-react';
+import { Instagram, Mail, Phone } from 'lucide-react';
 import { JiruLogo } from './Navbar';
 import type { SiteData } from '../types';
 
@@ -49,7 +49,7 @@ export function Footer({ data, onNavigate }: FooterProps) {
               onClick={() => onNavigate('packages')}
               className="hover:text-[#D9BA77] transition-colors cursor-pointer"
             >
-              Packages
+              Offers
             </button>
             <button
               onClick={() => onNavigate('contact')}
@@ -96,13 +96,6 @@ export function Footer({ data, onNavigate }: FooterProps) {
               className="hover:text-[#D9BA77] transition-colors cursor-pointer"
             >
               Privacy Policy
-            </button>
-            <button
-              onClick={() => onNavigate('admin')}
-              className="inline-flex items-center gap-1.5 text-[#D9BA77]/80 hover:text-[#D9BA77] transition-colors cursor-pointer"
-            >
-              <Lock className="w-3 h-3" />
-              Admin Panel
             </button>
           </div>
         </div>

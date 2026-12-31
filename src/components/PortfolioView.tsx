@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   Play,
   X,
-  Upload,
   ChevronLeft,
   ChevronRight,
   Calendar,
@@ -19,7 +18,6 @@ interface PortfolioViewProps {
   initialCategory: CategoryKey;
   initialAlbumId?: string | null;
   onBackHome: () => void;
-  onOpenAdminTab: (tab: string) => void;
   onOpenBooking: (presetService?: string) => void;
 }
 
@@ -46,7 +44,6 @@ export function PortfolioView({
   initialCategory,
   initialAlbumId,
   onBackHome,
-  onOpenAdminTab,
   onOpenBooking,
 }: PortfolioViewProps) {
   const [activeCategory, setActiveCategory] = useState<CategoryKey>(initialCategory);
@@ -440,22 +437,22 @@ export function PortfolioView({
                       />
                       <div className="relative z-10 max-w-md space-y-4">
                         <div className="w-16 h-16 mx-auto rounded-full bg-[#D9BA77]/20 border border-[#D9BA77] flex items-center justify-center text-[#D9BA77]">
-                          <Upload className="w-7 h-7" />
+                          <Play className="w-7 h-7 ml-0.5" />
                         </div>
                         <h4 className="font-serif text-3xl text-[#F5F2EC]">
-                          Ready for Direct Video Upload
+                          Film Coming Soon
                         </h4>
                         <p className="text-xs text-[#DDD7CA] leading-relaxed">
-                          Upload your wedding film directly in the Admin Panel to play it right here.
+                          This wedding film will be published shortly. Reach out on WhatsApp to request a private preview.
                         </p>
                         <button
                           onClick={() => {
                             setActiveFilm(null);
-                            onOpenAdminTab('films');
+                            onOpenBooking('Wedding Films');
                           }}
                           className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#D9BA77] text-[#1C1B15] text-xs font-semibold hover:bg-[#C8A760] transition-colors cursor-pointer"
                         >
-                          Upload in Admin Panel
+                          Request Preview
                         </button>
                       </div>
                     </div>

@@ -58,7 +58,7 @@ export function Navbar({ data, activeView, onNavigate, onOpenBooking }: NavbarPr
     { label: 'About', view: 'about', sectionId: undefined },
     { label: 'Services', view: 'services', sectionId: undefined },
     { label: 'Portfolio', view: 'portfolio', sectionId: undefined },
-    { label: 'Packages', view: 'packages', sectionId: undefined },
+    { label: 'Offers', view: 'packages', sectionId: undefined },
     { label: 'Contact', view: 'contact', sectionId: undefined },
   ];
 
@@ -140,12 +140,6 @@ export function Navbar({ data, activeView, onNavigate, onOpenBooking }: NavbarPr
                 {item.label}
               </button>
             ))}
-            <button
-              onClick={() => handleLink('admin')}
-              className="text-left text-sm text-[#D9BA77]/90 hover:text-[#D9BA77] py-1.5 cursor-pointer"
-            >
-              Admin Panel
-            </button>
           </div>
           <button
             onClick={() => {

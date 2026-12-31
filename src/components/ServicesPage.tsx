@@ -1,4 +1,5 @@
-import { ArrowLeft, ArrowRight, Camera, Video, Heart, Baby, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Camera, Video, Heart, Baby } from 'lucide-react';
+import { MaternityIcon } from './MaternityIcon';
 import type { CategoryKey, SiteData } from '../types';
 
 interface ServicesPageProps {
@@ -13,7 +14,7 @@ const SERVICE_ICONS: Record<CategoryKey, typeof Camera> = {
   'wedding-films': Video,
   'pre-post-wedding': Heart,
   newborn: Baby,
-  maternity: Sparkles,
+  maternity: MaternityIcon as typeof Camera,
 };
 
 const SERVICE_IMAGES: Record<CategoryKey, string> = {
@@ -90,7 +91,15 @@ export function ServicesPage({
                 <div className="flex items-center justify-between gap-4 mb-6">
                   <div className="flex items-center gap-3">
                     <div className="w-11 h-11 rounded-full bg-[#1C1B15] text-[#D9BA77] flex items-center justify-center shrink-0">
-                      <Icon className="w-5 h-5 stroke-[1.6]" />
+                      {srv.categoryKey === 'maternity' && data.maternityIconUrl ? (
+                        <img
+                          src={data.maternityIconUrl}
+                          alt="Maternity icon"
+                          className="w-5 h-5 object-contain"
+                        />
+                      ) : (
+                        <Icon className="w-5 h-5 stroke-[1.6]" />
+                      )}
                     </div>
                     <span className="text-[11px] font-medium tracking-[0.22em] uppercase text-[#8E7743]">
                       {srv.subtitle}

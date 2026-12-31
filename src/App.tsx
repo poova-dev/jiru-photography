@@ -33,6 +33,7 @@ const PATH_TO_VIEW: Record<string, ViewMode> = {
   '/services': 'services',
   '/portfolio': 'portfolio',
   '/packages': 'packages',
+  '/offers': 'packages',
   '/contact': 'contact',
   '/privacy-policy': 'privacy-policy',
   '/privacy': 'privacy-policy',
@@ -60,7 +61,6 @@ export default function App() {
   const [view, setView] = useState<ViewMode>(getInitialView);
   const [portfolioCategory, setPortfolioCategory] = useState<CategoryKey>('wedding-photography');
   const [selectedAlbumId, setSelectedAlbumId] = useState<string | null>(null);
-  const [adminTab, setAdminTab] = useState<string>('branding');
   const [bookingOpen, setBookingOpen] = useState(false);
   const [bookingService, setBookingService] = useState<string | undefined>(undefined);
 
@@ -141,13 +141,6 @@ export default function App() {
     setBookingOpen(true);
   }, []);
 
-  const handleOpenAdminTab = useCallback((tabId: string) => {
-    setAdminTab(tabId);
-    setView('admin');
-    pushRoute('admin');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
-
   return (
     <div className="min-h-screen flex flex-col bg-[#F2EFE9] text-[#1C1B15]">
       <Navbar
@@ -192,7 +185,6 @@ export default function App() {
             initialCategory={portfolioCategory}
             initialAlbumId={selectedAlbumId}
             onBackHome={() => handleNavigate('home', 'top')}
-            onOpenAdminTab={handleOpenAdminTab}
             onOpenBooking={handleOpenBooking}
           />
         )}
@@ -223,7 +215,6 @@ export default function App() {
         {view === 'admin' && (
           <AdminPanel
             data={data}
-            initialTab={adminTab}
             onUpdateData={updateData}
             onReset={resetToDefaults}
             onBackHome={() => handleNavigate('home', 'top')}

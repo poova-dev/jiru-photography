@@ -62,7 +62,7 @@ export function HomeView({
 
   const waUrl = buildWhatsAppLink(
     data.contact.whatsapp,
-    `Hello ${data.contact.studioName}! I would like to discuss my event date and photography packages.`
+    `Hello ${data.contact.studioName}! I would like to discuss my event date and current offers.`
   );
 
   return (
@@ -74,7 +74,10 @@ export function HomeView({
       />
 
       {/* Floating 5-Category Bar */}
-      <CategoryBar onSelectCategory={onOpenCategory} />
+      <CategoryBar
+        onSelectCategory={onOpenCategory}
+        maternityIconUrl={data.maternityIconUrl}
+      />
 
       {/* OUR PORTFOLIO — Captured Stories */}
       <section className="max-w-7xl mx-auto px-5 sm:px-8 py-12 sm:py-24">
@@ -159,7 +162,7 @@ export function HomeView({
               {data.deliverablesVideoUrl ? (
                 <video
                   src={data.deliverablesVideoUrl}
-                  poster="/images/packages-rings.jpg"
+                  poster="/images/hero-2.jpg"
                   controls
                   playsInline
                   className="w-full h-full object-cover"
@@ -167,7 +170,7 @@ export function HomeView({
               ) : (
                 <div className="relative w-full h-full flex items-center justify-center">
                   <img
-                    src="/images/packages-rings.jpg"
+                    src="/images/hero-2.jpg"
                     alt="Album deliverables preview"
                     className="absolute inset-0 w-full h-full object-cover opacity-55"
                   />
@@ -339,7 +342,7 @@ export function HomeView({
                   </div>
 
                   <ul className="space-y-3 mb-8 flex-1">
-                    {pkg.features.map((feat, i) => (
+                    {pkg.features.filter((f) => f.trim() !== '').map((feat, i) => (
                       <li key={i} className="flex items-start gap-2.5 text-xs leading-relaxed">
                         <Check
                           className={`w-4 h-4 shrink-0 mt-0.5 ${
@@ -609,7 +612,7 @@ export function HomeView({
             Let’s Capture Your Story
           </h2>
           <p className="text-sm sm:text-base text-[#E2DDD2]/85 font-light mb-9">
-            Get in touch with us to book your date or know more about our packages.
+            Get in touch with us to book your date or know more about our offers.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <a

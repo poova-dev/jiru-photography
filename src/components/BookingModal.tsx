@@ -16,7 +16,7 @@ const SERVICE_OPTIONS = [
   'Pre & Post Wedding Shoot',
   'Newborn Photography',
   'Maternity Photography',
-  'Complete Wedding Package',
+  'Complete Wedding Offer',
 ];
 
 export function BookingModal({ open, onClose, data, presetService }: BookingModalProps) {
@@ -50,7 +50,7 @@ export function BookingModal({ open, onClose, data, presetService }: BookingModa
       '',
       `*Name:* ${name || 'Not specified'}`,
       `*Phone:* ${phone || 'Not specified'}`,
-      `*Service / Package:* ${service}`,
+      `*Service / Offer:* ${service}`,
       `*Event Date:* ${eventDate || 'To be confirmed'}`,
       `*Location:* ${location || 'Madurai'}`,
       notes ? `*Notes:* ${notes}` : '',
@@ -125,7 +125,7 @@ export function BookingModal({ open, onClose, data, presetService }: BookingModa
 
           <label className="block">
             <span className="text-xs font-medium text-[#3A382C] mb-1.5 block">
-              Service / Package
+              Service / Offer
             </span>
             <select
               value={service}

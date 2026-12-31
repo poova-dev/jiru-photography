@@ -73,7 +73,7 @@ export function PackagesPage({
               </div>
 
               <ul className="space-y-3 mb-8 flex-1">
-                {pkg.features.map((feat, i) => (
+                {pkg.features.filter((f) => f.trim() !== '').map((feat, i) => (
                   <li key={i} className="flex items-start gap-2.5 text-xs leading-relaxed">
                     <Check
                       className={`w-4 h-4 shrink-0 mt-0.5 ${

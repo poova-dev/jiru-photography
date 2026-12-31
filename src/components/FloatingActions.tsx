@@ -11,7 +11,7 @@ export function FloatingActions({ data, onOpenBooking }: FloatingActionsProps) {
   const cleanPhone = data.contact.phone.replace(/[^\d+]/g, '');
   const waUrl = buildWhatsAppLink(
     data.contact.whatsapp,
-    `Hello ${data.contact.studioName}, I would like to know more about your packages and availability.`
+    `Hello ${data.contact.studioName}, I would like to know more about your offers and availability.`
   );
 
   return (

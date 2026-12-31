@@ -16,7 +16,7 @@ export function ContactPage({
   const cleanPhone = data.contact.phone.replace(/[^\d+]/g, '');
   const waUrl = buildWhatsAppLink(
     data.contact.whatsapp,
-    `Hello ${data.contact.studioName}! I would like to discuss my event date and photography packages.`
+    `Hello ${data.contact.studioName}! I would like to discuss my event date and current offers.`
   );
 
   return (

@@ -2,7 +2,6 @@ import { useState } from 'react';
 import {
   ArrowLeft,
   LayoutDashboard,
-  Image as ImageIcon,
   Film,
   Sparkles,
   Trash2,
@@ -20,6 +19,7 @@ import {
   Star,
   X,
 } from 'lucide-react';
+import { MaternityIcon } from './MaternityIcon';
 import { LIMITS } from '../types';
 import type { ClientAlbum, SiteData, WeddingFilm } from '../types';
 
@@ -112,6 +112,32 @@ export function AdminPanel({
     const url = await readFileAsDataUrl(file);
     onUpdateData((prev) => ({ ...prev, logoUrl: url }));
     flash('ok', 'Studio logo updated.');
+  };
+
+  const handleMaternityIconUpload = async (file?: File) => {
+    if (!file) return;
+    if (validateImage(file) === null) return;
+    const url = await readFileAsDataUrl(file);
+    onUpdateData((prev) => ({ ...prev, maternityIconUrl: url }));
+    flash('ok', 'Maternity icon updated.');
+  };
+
+  const handleHomepageVideoUpload = async (
+    field: 'deliverablesVideoUrl' | 'qualityVideoUrl',
+    file?: File
+  ) => {
+    if (!file) return;
+    const sizeMB = file.size / (1024 * 1024);
+    if (sizeMB > LIMITS.MAX_VIDEO_MB) {
+      flash(
+        'err',
+        `"${file.name}" (${sizeMB.toFixed(1)} MB) exceeds the ${LIMITS.MAX_VIDEO_MB} MB video limit.`
+      );
+      return;
+    }
+    const url = await readFileAsDataUrl(file);
+    onUpdateData((prev) => ({ ...prev, [field]: url }));
+    flash('ok', 'Video updated for this session.');
   };
 
   const handleAddHeroSlide = async (file?: File) => {
@@ -323,7 +349,7 @@ export function AdminPanel({
         {
           id: 'maternity',
           label: 'Maternity',
-          icon: ImageIcon,
+          icon: MaternityIcon as typeof Camera,
           count: String(data.maternityGallery.length),
         },
       ],
@@ -331,7 +357,7 @@ export function AdminPanel({
     {
       heading: 'Studio',
       items: [
-        { id: 'about', label: 'About & Packages', icon: UserCheck },
+        { id: 'about', label: 'About & Offers', icon: UserCheck },
         { id: 'contact', label: 'Contact & WhatsApp', icon: PhoneCall },
       ],
     },
@@ -585,7 +611,7 @@ export function AdminPanel({
                         target: 'newborn' as AdminTab,
                       },
                       {
-                        title: 'Packages, About & Contact Info',
+                        title: 'Offers, About & Contact Info',
                         desc: 'Update pricing, bio, phone, Instagram & WhatsApp',
                         target: 'about' as AdminTab,
                       },
@@ -630,8 +656,9 @@ export function AdminPanel({
                       {data.logoUrl ? (
                         <img src={data.logoUrl} alt="Studio logo" className="h-10 w-auto object-contain" />
                       ) : (
-                        <span className="font-serif text-lg tracking-[0.2em] text-[#D9BA77]">
-                          JIRU
+                        <span className="font-serif inline-flex items-baseline text-lg tracking-[0.2em] text-[#D9BA77]">
+                          <span className="inline-block text-[0.86em] -translate-y-[0.06em]">J</span>
+                          <span>IRU</span>
                         </span>
                       )}
                     </div>
@@ -654,6 +681,108 @@ export function AdminPanel({
                       </button>
                     )}
                   </div>
+                </section>
+
+                {/* Maternity Icon Card */}
+                <section className="bg-white rounded-xl border border-[#E5E5E1] p-6">
+                  <h2 className="text-sm font-semibold text-[#181816] mb-1">
+                    Maternity Icon (PNG)
+                  </h2>
+                  <p className="text-xs text-[#78786F] mb-4">
+                    Overrides the default maternity silhouette icon in the Category Bar and Services page.
+                    Transparent PNG line-art matching the Baby icon works best.
+                  </p>
+                  <div className="flex flex-wrap items-center gap-4">
+                    <div className="h-16 w-16 rounded-lg bg-[#F7F5F0] border border-[#E2DBC9] flex items-center justify-center">
+                      {data.maternityIconUrl ? (
+                        <img
+                          src={data.maternityIconUrl}
+                          alt="Maternity icon preview"
+                          className="w-8 h-8 object-contain"
+                        />
+                      ) : (
+                        <MaternityIcon className="w-7 h-7 text-[#1C1B15] stroke-[1.4]" />
+                      )}
+                    </div>
+                    <label className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#181816] text-white text-xs font-medium hover:bg-[#2B2B27] cursor-pointer">
+                      <Upload className="w-3.5 h-3.5 text-[#D9BA77]" />
+                      Upload Maternity PNG
+                      <input
+                        type="file"
+                        accept="image/png,image/svg+xml,image/webp,image/*"
+                        className="hidden"
+                        onChange={(e) => handleMaternityIconUpload(e.target.files?.[0])}
+                      />
+                    </label>
+                    {data.maternityIconUrl && (
+                      <button
+                        onClick={() =>
+                          onUpdateData((p) => ({ ...p, maternityIconUrl: undefined }))
+                        }
+                        className="text-xs font-medium text-[#B91C1C] hover:underline cursor-pointer"
+                      >
+                        Reset to default
+                      </button>
+                    )}
+                  </div>
+                </section>
+
+                {/* Homepage Deliverables Videos Card */}
+                <section className="bg-white rounded-xl border border-[#E5E5E1] p-6 space-y-5">
+                  <div>
+                    <h2 className="text-sm font-semibold text-[#181816] mb-1">
+                      Homepage Deliverables Videos
+                    </h2>
+                    <p className="text-xs text-[#78786F]">
+                      Paste a hosted MP4 URL (recommended for persistence) or upload a video file for preview.
+                    </p>
+                  </div>
+                  {(
+                    [
+                      ['deliverablesVideoUrl', 'Album Deliverables Reel (under Captured Stories)'],
+                      ['qualityVideoUrl', 'Deliverables & Quality Video (dark showcase banner)'],
+                    ] as const
+                  ).map(([field, title]) => (
+                    <div
+                      key={field}
+                      className="p-4 rounded-xl bg-[#FAFAF8] border border-[#E8E8E4] space-y-3"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-[#181816]">{title}</span>
+                        {data[field] && (
+                          <button
+                            onClick={() =>
+                              onUpdateData((p) => ({ ...p, [field]: '' }))
+                            }
+                            className="text-xs font-medium text-[#B91C1C] hover:underline cursor-pointer"
+                          >
+                            Clear video
+                          </button>
+                        )}
+                      </div>
+                      <input
+                        type="url"
+                        value={data[field] ?? ''}
+                        onChange={(e) =>
+                          onUpdateData((p) => ({ ...p, [field]: e.target.value }))
+                        }
+                        placeholder="https://.../video.mp4 or /videos/deliverables.mp4"
+                        className={inputClass}
+                      />
+                      <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-[#E2E2DE] bg-white text-xs font-medium text-[#3A3A35] hover:bg-[#F4F4F2] cursor-pointer">
+                        <Upload className="w-3.5 h-3.5" />
+                        Upload Video (max {LIMITS.MAX_VIDEO_MB} MB)
+                        <input
+                          type="file"
+                          accept="video/*"
+                          className="hidden"
+                          onChange={(e) =>
+                            handleHomepageVideoUpload(field, e.target.files?.[0])
+                          }
+                        />
+                      </label>
+                    </div>
+                  ))}
                 </section>
 
                 {/* Hero Slides Card */}
@@ -1271,15 +1400,15 @@ export function AdminPanel({
               );
             })()}
 
-            {/* ABOUT & PACKAGES */}
+            {/* ABOUT & OFFERS */}
             {tab === 'about' && (
               <div className="space-y-6">
                 <div>
                   <h1 className="text-2xl font-semibold tracking-tight text-[#181816]">
-                    About &amp; Packages
+                    About &amp; Offers
                   </h1>
                   <p className="text-sm text-[#6E6E66] mt-0.5">
-                    Edit your studio bio, stats, and wedding package pricing.
+                    Edit your studio bio, portrait, and the 3 featured offers.
                   </p>
                 </div>
 
@@ -1347,55 +1476,80 @@ export function AdminPanel({
                 </section>
 
                 <section className="bg-white rounded-xl border border-[#E5E5E1] p-6 space-y-4">
-                  <h2 className="text-sm font-semibold text-[#181816]">Wedding Packages</h2>
+                  <h2 className="text-sm font-semibold text-[#181816]">Featured Offers (3)</h2>
                   <div className="space-y-4">
                     {data.packages.map((pkg) => (
                       <div
                         key={pkg.id}
-                        className="p-4 rounded-xl bg-[#FAFAF8] border border-[#E8E8E4] grid sm:grid-cols-3 gap-3"
+                        className="p-4 rounded-xl bg-[#FAFAF8] border border-[#E8E8E4] space-y-3"
                       >
-                        <div>
-                          <label className={labelClass}>Package Name</label>
-                          <input
-                            type="text"
-                            value={pkg.name}
-                            onChange={(e) =>
-                              onUpdateData((p) => ({
-                                ...p,
-                                packages: p.packages.map((x) =>
-                                  x.id === pkg.id ? { ...x, name: e.target.value } : x
-                                ),
-                              }))
-                            }
-                            className={inputClass}
-                          />
+                        <div className="grid sm:grid-cols-3 gap-3">
+                          <div>
+                            <label className={labelClass}>Offer Name</label>
+                            <input
+                              type="text"
+                              value={pkg.name}
+                              onChange={(e) =>
+                                onUpdateData((p) => ({
+                                  ...p,
+                                  packages: p.packages.map((x) =>
+                                    x.id === pkg.id ? { ...x, name: e.target.value } : x
+                                  ),
+                                }))
+                              }
+                              className={inputClass}
+                            />
+                          </div>
+                          <div>
+                            <label className={labelClass}>Starting Price</label>
+                            <input
+                              type="text"
+                              value={pkg.price}
+                              onChange={(e) =>
+                                onUpdateData((p) => ({
+                                  ...p,
+                                  packages: p.packages.map((x) =>
+                                    x.id === pkg.id ? { ...x, price: e.target.value } : x
+                                  ),
+                                }))
+                              }
+                              className={inputClass}
+                            />
+                          </div>
+                          <div>
+                            <label className={labelClass}>Tagline</label>
+                            <input
+                              type="text"
+                              value={pkg.tagline}
+                              onChange={(e) =>
+                                onUpdateData((p) => ({
+                                  ...p,
+                                  packages: p.packages.map((x) =>
+                                    x.id === pkg.id ? { ...x, tagline: e.target.value } : x
+                                  ),
+                                }))
+                              }
+                              className={inputClass}
+                            />
+                          </div>
                         </div>
                         <div>
-                          <label className={labelClass}>Starting Price</label>
-                          <input
-                            type="text"
-                            value={pkg.price}
+                          <label className={labelClass}>
+                            Offer Details (one line per bullet — albums, style, coverage)
+                          </label>
+                          <textarea
+                            rows={4}
+                            value={pkg.features.join('\n')}
                             onChange={(e) =>
                               onUpdateData((p) => ({
                                 ...p,
                                 packages: p.packages.map((x) =>
-                                  x.id === pkg.id ? { ...x, price: e.target.value } : x
-                                ),
-                              }))
-                            }
-                            className={inputClass}
-                          />
-                        </div>
-                        <div>
-                          <label className={labelClass}>Tagline</label>
-                          <input
-                            type="text"
-                            value={pkg.tagline}
-                            onChange={(e) =>
-                              onUpdateData((p) => ({
-                                ...p,
-                                packages: p.packages.map((x) =>
-                                  x.id === pkg.id ? { ...x, tagline: e.target.value } : x
+                                  x.id === pkg.id
+                                    ? {
+                                        ...x,
+                                        features: e.target.value.split('\n'),
+                                      }
+                                    : x
                                 ),
                               }))
                             }
