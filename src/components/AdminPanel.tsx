@@ -177,8 +177,8 @@ export function AdminPanel({
       date: new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
       coverUrl:
         category === 'wedding-photography'
-          ? '/images/hero-1.jpg'
-          : '/images/prewedding-outdoor.jpg',
+          ? '/images/albums/rajesh-kalpana-wedding/12.webp'
+          : '/images/albums/nikila-praveen-engagement/07.webp',
       description: '',
       photos: [],
     };
@@ -263,7 +263,7 @@ export function AdminPanel({
       coupleName: 'New Couple',
       location: 'Madurai',
       duration: '03:00',
-      thumbnailUrl: '/images/hero-2.jpg',
+      thumbnailUrl: '/images/albums/selva-mounikasri-reception/05.webp',
       videoUrl: '',
       sizeMB: 0,
       description: 'Cinematic wedding highlight film.',

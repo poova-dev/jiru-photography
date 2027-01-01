@@ -18,11 +18,11 @@ import { buildWhatsAppLink } from '../store/useSiteStore';
 import type { CategoryKey, SiteData } from '../types';
 
 const QUICK_CATEGORIES: { key: CategoryKey; label: string; image: string }[] = [
-  { key: 'wedding-photography', label: 'Wedding Photography', image: '/images/wedding-candid.jpg' },
-  { key: 'wedding-films', label: 'Wedding Films', image: '/images/hero-2.jpg' },
-  { key: 'pre-post-wedding', label: 'Pre & Post Wedding', image: '/images/prewedding-outdoor.jpg' },
+  { key: 'wedding-photography', label: 'Wedding Photography', image: '/images/albums/selva-mounikasri-wedding/24.webp' },
+  { key: 'wedding-films', label: 'Wedding Films', image: '/images/albums/rajesh-kalpana-wedding/25.webp' },
+  { key: 'pre-post-wedding', label: 'Pre & Post Wedding', image: '/images/albums/nikila-praveen-engagement/07.webp' },
   { key: 'newborn', label: 'Newborn', image: '/images/newborn-1.jpg' },
-  { key: 'maternity', label: 'Maternity', image: '/images/maternity-1.jpg' },
+  { key: 'maternity', label: 'Maternity', image: '/images/albums/rahul-babyshower/02.webp' },
 ];
 
 interface HomeViewProps {
@@ -118,6 +118,8 @@ export function HomeView({
                     <img
                       src={album.coverUrl}
                       alt={album.coupleName}
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-cover block"
                     />
                     <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1C1B15]/85 via-[#1C1B15]/35 to-transparent px-3.5 pb-3 pt-8">
@@ -162,7 +164,7 @@ export function HomeView({
               {data.deliverablesVideoUrl ? (
                 <video
                   src={data.deliverablesVideoUrl}
-                  poster="/images/hero-2.jpg"
+                  poster="/images/albums/rajesh-kalpana-wedding/01.webp"
                   controls
                   playsInline
                   className="w-full h-full object-cover"
@@ -170,8 +172,10 @@ export function HomeView({
               ) : (
                 <div className="relative w-full h-full flex items-center justify-center">
                   <img
-                    src="/images/hero-2.jpg"
+                    src="/images/albums/rajesh-kalpana-wedding/01.webp"
                     alt="Album deliverables preview"
+                    loading="lazy"
+                    decoding="async"
                     className="absolute inset-0 w-full h-full object-cover opacity-55"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#1C1B15]/75 via-[#1C1B15]/25 to-transparent" />
@@ -213,6 +217,8 @@ export function HomeView({
               <img
                 src={cat.image}
                 alt={cat.label}
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#1C1B15]/90 via-[#1C1B15]/25 to-transparent" />
@@ -608,8 +614,10 @@ export function HomeView({
       {/* BOTTOM CTA BANNER — Let's Capture Your Story (matching mockup) */}
       <section className="relative bg-[#1C1B15] overflow-hidden py-20 sm:py-24">
         <img
-          src="/images/hero-2.jpg"
+          src="/images/albums/selva-mounikasri-reception/01.webp"
           alt="Wedding celebration background"
+          loading="lazy"
+          decoding="async"
           className="absolute inset-0 w-full h-full object-cover opacity-30"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#1C1B15] via-[#1C1B15]/75 to-[#1C1B15]/85" />

@@ -18,11 +18,11 @@ const SERVICE_ICONS: Record<CategoryKey, typeof Camera> = {
 };
 
 const SERVICE_IMAGES: Record<CategoryKey, string> = {
-  'wedding-photography': '/images/wedding-candid.jpg',
-  'wedding-films': '/images/hero-2.jpg',
-  'pre-post-wedding': '/images/prewedding-outdoor.jpg',
+  'wedding-photography': '/images/albums/selva-mounikasri-wedding/24.webp',
+  'wedding-films': '/images/albums/rajesh-kalpana-wedding/25.webp',
+  'pre-post-wedding': '/images/albums/nikila-praveen-engagement/07.webp',
   newborn: '/images/newborn-1.jpg',
-  maternity: '/images/maternity-1.jpg',
+  maternity: '/images/albums/rahul-babyshower/02.webp',
 };
 
 export function ServicesPage({
@@ -60,7 +60,7 @@ export function ServicesPage({
       <section className="max-w-6xl mx-auto px-5 sm:px-8 py-14 sm:py-20 space-y-8 sm:space-y-12">
         {data.services.map((srv, idx) => {
           const Icon = SERVICE_ICONS[srv.categoryKey] ?? Camera;
-          const imageUrl = SERVICE_IMAGES[srv.categoryKey] ?? '/images/hero-1.jpg';
+          const imageUrl = SERVICE_IMAGES[srv.categoryKey] ?? '/images/albums/rajesh-kalpana-wedding/12.webp';
           const isReversed = idx % 2 === 1;
 
           return (
@@ -77,6 +77,8 @@ export function ServicesPage({
                 <img
                   src={imageUrl}
                   alt={srv.title}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#1C1B15]/30 via-transparent to-transparent" />

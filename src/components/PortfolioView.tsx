@@ -203,6 +203,8 @@ export function PortfolioView({
                 <img
                   src={photo.url}
                   alt={selectedAlbum.coupleName}
+                  loading="lazy"
+                  decoding="async"
                   className={`w-full ${PUZZLE_ASPECTS[idx % PUZZLE_ASPECTS.length]} object-cover block`}
                 />
               </button>
@@ -236,6 +238,8 @@ export function PortfolioView({
                   <img
                     src={album.coverUrl}
                     alt={album.coupleName}
+                    loading="lazy"
+                    decoding="async"
                     className={`w-full ${PUZZLE_ASPECTS[idx % PUZZLE_ASPECTS.length]} object-cover block transition-transform duration-700 ease-out group-hover:scale-[1.03]`}
                   />
                   <div className="absolute inset-0 bg-[#1C1B15]/60 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col items-center justify-center px-6 text-center">
@@ -359,6 +363,8 @@ export function PortfolioView({
                         <img
                           src={film.thumbnailUrl}
                           alt={film.title}
+                          loading="lazy"
+                          decoding="async"
                           className="w-full h-full object-cover"
                         />
                         <div className="absolute inset-0 flex items-center justify-center">
@@ -484,6 +490,8 @@ export function PortfolioView({
                     <img
                       src={photo.url}
                       alt={activeTabInfo.label}
+                      loading="lazy"
+                      decoding="async"
                       className={`w-full ${PUZZLE_ASPECTS[idx % PUZZLE_ASPECTS.length]} object-cover block`}
                     />
                   </button>
