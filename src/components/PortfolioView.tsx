@@ -11,6 +11,8 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { LightboxModal } from './LightboxModal';
+import { TextEffect } from './motion-primitives/text-effect';
+import { AnimatedBackground } from './motion-primitives/animated-background';
 import type { CategoryKey, ClientAlbum, SiteData, WeddingFilm } from '../types';
 
 interface PortfolioViewProps {
@@ -90,12 +92,19 @@ export function PortfolioView({
 
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
             <div>
-              <p className="text-[11px] font-medium tracking-[0.3em] uppercase text-[#D9BA77] mb-2">
+              <p className="font-accent text-[11px] font-medium tracking-[0.3em] uppercase text-[#D9BA77] mb-2">
                 Our Portfolio
               </p>
-              <h1 className="font-serif text-4xl sm:text-5xl md:text-6xl font-normal tracking-wide leading-none">
+              <TextEffect
+                key={selectedAlbum ? selectedAlbum.id : activeCategory}
+                as="h1"
+                per="word"
+                preset="fade-in-blur"
+                speedReveal={1.4}
+                className="font-serif text-4xl sm:text-5xl md:text-6xl font-normal tracking-[-0.015em] leading-none"
+              >
                 {selectedAlbum ? selectedAlbum.coupleName : activeTabInfo.label}
-              </h1>
+              </TextEffect>
               {!selectedAlbum && (
                 <p className="text-xs sm:text-sm text-[#D6D0C4] mt-3 max-w-xl font-light tracking-wide">
                   {activeCategory === 'wedding-films'
@@ -144,23 +153,33 @@ export function PortfolioView({
       {!selectedAlbum && (
         <div className="bg-[#F7F5F0] border-b border-[#E2DBC9]">
           <div className="max-w-7xl mx-auto px-4 sm:px-8 py-3.5 sm:py-4">
-            <div className="flex items-center sm:flex-wrap sm:justify-center gap-2 sm:gap-3 overflow-x-auto no-scrollbar pb-0.5 sm:pb-0">
-              {TABS.map((tab) => {
-                const active = activeCategory === tab.key;
-                return (
-                  <button
-                    key={tab.key}
-                    onClick={() => handleTabChange(tab.key)}
-                    className={`shrink-0 px-4 sm:px-5 py-2 sm:py-2.5 rounded-full text-xs font-medium tracking-wide transition-all cursor-pointer whitespace-nowrap ${
-                      active
-                        ? 'bg-[#1C1B15] text-[#D9BA77] shadow-sm'
-                        : 'bg-transparent text-[#4C493D] border border-[#D8D1C0] hover:border-[#D9BA77] hover:text-[#1C1B15]'
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                );
-              })}
+            <div className="flex items-center sm:flex-wrap sm:justify-center gap-2 sm:gap-2.5 overflow-x-auto no-scrollbar pb-0.5 sm:pb-0">
+              <AnimatedBackground
+                value={activeCategory}
+                onValueChange={(val) => {
+                  if (val) handleTabChange(val as CategoryKey);
+                }}
+                className="rounded-full bg-[#1C1B15] shadow-sm"
+                transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+              >
+                {TABS.map((tab) => {
+                  const active = activeCategory === tab.key;
+                  return (
+                    <button
+                      key={tab.key}
+                      data-id={tab.key}
+                      type="button"
+                      className={`shrink-0 px-4 sm:px-5 py-2 sm:py-2.5 rounded-full text-xs font-medium tracking-wide transition-colors cursor-pointer whitespace-nowrap border ${
+                        active
+                          ? 'text-[#D9BA77] border-transparent'
+                          : 'text-[#4C493D] border-[#D8D1C0] hover:border-[#D9BA77] hover:text-[#1C1B15]'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </AnimatedBackground>
             </div>
           </div>
         </div>

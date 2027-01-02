@@ -11,6 +11,8 @@ import {
   MapPin,
   Clock,
 } from 'lucide-react';
+import { TextEffect } from './motion-primitives/text-effect';
+import { InView } from './motion-primitives/in-view';
 import type { SiteData } from '../types';
 
 interface AboutPageProps {
@@ -65,12 +67,18 @@ export function AboutPage({
             <ArrowLeft className="w-3.5 h-3.5" />
             Back to Home
           </button>
-          <p className="text-[11px] tracking-[0.28em] uppercase text-[#D9BA77] mb-2">
-            ABOUT JIRU PHOTOGRAPHY
+          <p className="font-accent text-[11px] tracking-[0.28em] uppercase text-[#D9BA77] mb-2">
+            {data.about.eyebrow}
           </p>
-          <h1 className="font-serif text-4xl sm:text-5xl md:text-6xl leading-[1.05] max-w-3xl">
-            Every Moment Has a Story. We Make It Last Forever.
-          </h1>
+          <TextEffect
+            as="h1"
+            per="word"
+            preset="fade-in-blur"
+            speedReveal={1.3}
+            className="font-serif text-4xl sm:text-5xl md:text-6xl leading-[1.08] max-w-3xl"
+          >
+            {data.about.headline}
+          </TextEffect>
           <p className="text-xs sm:text-sm text-[#D6D0C4] mt-4 max-w-2xl leading-relaxed">
             A professional wedding photography brand based in Madurai, Tamil Nadu,
             capturing beautiful stories and unforgettable moments across Tamil Nadu.
@@ -79,7 +87,7 @@ export function AboutPage({
       </div>
 
       {/* Story Section */}
-      <section className="max-w-7xl mx-auto px-5 sm:px-8 py-16 sm:py-24">
+      <InView as="section" className="max-w-7xl mx-auto px-5 sm:px-8 py-16 sm:py-24">
         <div className="grid lg:grid-cols-12 gap-10 lg:gap-14 items-center">
           <div className="lg:col-span-5">
             <div className="relative rounded-2xl overflow-hidden shadow-xl bg-[#26251C] aspect-[4/4.5]">
@@ -102,23 +110,11 @@ export function AboutPage({
               Who We Are
             </p>
             <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl text-[#1C1B15] leading-[1.1]">
-              Every Moment Has a Story.
-              <br />
-              We Make It Last Forever.
+              {data.about.headline}
             </h2>
 
             <p className="text-sm sm:text-[15px] text-[#5A574B] leading-relaxed">
-              Welcome to <strong className="text-[#1C1B15]">JIRU PHOTOGRAPHY</strong>, a
-              professional wedding photography brand based in Madurai, Tamil Nadu,
-              capturing beautiful stories and unforgettable moments across Tamil Nadu.
-            </p>
-
-            <p className="text-sm sm:text-[15px] text-[#5A574B] leading-relaxed">
-              Founded and led by <strong className="text-[#1C1B15]">Sundar</strong>, our
-              journey in the photography industry began in 2007. With years of hands-on
-              experience and over 6 years of business experience, we have developed a
-              passion for capturing weddings through creativity, emotion, and artistic
-              storytelling.
+              {data.about.description}
             </p>
 
             <p className="text-sm sm:text-[15px] text-[#5A574B] leading-relaxed">
@@ -152,7 +148,7 @@ export function AboutPage({
             </div>
           </div>
         </div>
-      </section>
+      </InView>
 
       {/* OUR JOURNEY */}
       <section className="bg-[#F7F5F0] border-y border-[#E2DBC9] py-16 sm:py-20">
@@ -167,8 +163,9 @@ export function AboutPage({
           </div>
 
           <div className="grid md:grid-cols-3 gap-6">
-            {JOURNEY_ITEMS.map((item) => {
+            {JOURNEY_ITEMS.map((item, idx) => {
               const Icon = item.icon;
+              const liveStat = data.about.stats[idx];
               return (
                 <div
                   key={item.title}
@@ -178,10 +175,10 @@ export function AboutPage({
                     <Icon className="w-5 h-5 stroke-[1.6]" />
                   </div>
                   <h3 className="font-serif text-2xl sm:text-3xl text-[#1C1B15] mb-2">
-                    {item.title}
+                    {liveStat?.value || item.title}
                   </h3>
                   <p className="text-xs sm:text-sm text-[#5A574B] leading-relaxed max-w-xs">
-                    {item.description}
+                    {liveStat?.label || item.description}
                   </p>
                 </div>
               );
@@ -261,7 +258,7 @@ export function AboutPage({
             emotions and beautiful moments so that you can relive them for generations.
           </blockquote>
           <div className="w-14 h-[1px] bg-[#D9BA77]/70 mx-auto my-7" />
-          <p className="font-serif text-2xl tracking-[0.12em] text-[#D9BA77] font-medium">
+          <p className="font-accent text-2xl tracking-[0.16em] text-[#D9BA77] font-medium">
             SUNDAR
           </p>
           <p className="text-xs tracking-[0.22em] uppercase text-[#D6D0C4] mt-1">

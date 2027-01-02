@@ -14,16 +14,15 @@ import {
 } from 'lucide-react';
 import { HeroCarousel } from './HeroCarousel';
 import { CategoryBar } from './CategoryBar';
+import { InView } from './motion-primitives/in-view';
+import { Magnetic } from './motion-primitives/magnetic';
+import { Spotlight } from './motion-primitives/spotlight';
+import { BorderTrail } from './motion-primitives/border-trail';
+import { ProgressiveBlur } from './motion-primitives/progressive-blur';
 import { buildWhatsAppLink } from '../store/useSiteStore';
 import type { CategoryKey, SiteData } from '../types';
 
-const QUICK_CATEGORIES: { key: CategoryKey; label: string; image: string }[] = [
-  { key: 'wedding-photography', label: 'Wedding Photography', image: '/images/albums/selva-mounikasri-wedding/24.webp' },
-  { key: 'wedding-films', label: 'Wedding Films', image: '/images/albums/rajesh-kalpana-wedding/25.webp' },
-  { key: 'pre-post-wedding', label: 'Pre & Post Wedding', image: '/images/albums/nikila-praveen-engagement/07.webp' },
-  { key: 'newborn', label: 'Newborn', image: '/images/newborn-1.jpg' },
-  { key: 'maternity', label: 'Maternity', image: '/images/albums/rahul-babyshower/02.webp' },
-];
+const FALLBACK_CATEGORY_IMAGE = '/images/albums/rajesh-kalpana-wedding/12.webp';
 
 interface HomeViewProps {
   data: SiteData;
@@ -43,7 +42,43 @@ export function HomeView({
   const [testimonialIdx, setTestimonialIdx] = useState(0);
   const [showPackagesDetail, setShowPackagesDetail] = useState(false);
 
-  const previewAlbums = data.albums.slice(0, 3);
+  const quickCategories: { key: CategoryKey; label: string; image: string }[] = [
+    {
+      key: 'wedding-photography',
+      label: 'Wedding Photography',
+      image:
+        data.albums.find((a) => a.category === 'wedding-photography')?.coverUrl ||
+        '/images/albums/selva-mounikasri-wedding/24.webp',
+    },
+    {
+      key: 'wedding-films',
+      label: 'Wedding Films',
+      image:
+        data.films[0]?.thumbnailUrl ||
+        '/images/albums/rajesh-kalpana-wedding/25.webp',
+    },
+    {
+      key: 'pre-post-wedding',
+      label: 'Pre & Post Wedding',
+      image:
+        data.albums.find((a) => a.category === 'pre-post-wedding')?.coverUrl ||
+        '/images/albums/nikila-praveen-engagement/07.webp',
+    },
+    {
+      key: 'newborn',
+      label: 'Newborn',
+      image: data.newbornGallery[0]?.url || '/images/newborn-1.jpg',
+    },
+    {
+      key: 'maternity',
+      label: 'Maternity',
+      image:
+        data.maternityGallery[0]?.url ||
+        '/images/albums/rahul-babyshower/02.webp',
+    },
+  ];
+
+  const previewAlbums = data.albums.slice(0, 6);
   const testimonials = data.testimonials;
   const activeTestimonial = testimonials[testimonialIdx] ?? testimonials[0];
 
@@ -80,10 +115,10 @@ export function HomeView({
       />
 
       {/* OUR PORTFOLIO — Captured Stories */}
-      <section className="max-w-7xl mx-auto px-5 sm:px-8 py-12 sm:py-24">
+      <InView as="section" className="max-w-7xl mx-auto px-5 sm:px-8 py-12 sm:py-24">
         <div className="grid lg:grid-cols-12 gap-8 lg:gap-8 items-center">
           <div className="lg:col-span-4 space-y-3.5 sm:space-y-4">
-            <p className="text-[11px] font-medium tracking-[0.26em] text-[#8E7743] uppercase">
+            <p className="font-accent text-[11px] font-medium tracking-[0.26em] text-[#8E7743] uppercase">
               Our Portfolio
             </p>
             <h2 className="font-serif text-4xl sm:text-5xl text-[#1C1B15] leading-[1.06]">
@@ -108,7 +143,7 @@ export function HomeView({
           <div className="lg:col-span-8 -mx-5 sm:mx-0">
             <div className="relative overflow-hidden sm:rounded-2xl marquee-wrapper">
               <div className="animate-marquee-right gap-3.5 sm:gap-5 pr-3.5 sm:pr-5">
-                {[...previewAlbums, ...previewAlbums, ...previewAlbums, ...previewAlbums].map((album, idx) => (
+                {[...previewAlbums, ...previewAlbums].map((album, idx) => (
                   <button
                     key={`${album.id}-${idx}`}
                     onClick={() => onOpenAlbum(album.id)}
@@ -130,7 +165,19 @@ export function HomeView({
                   </button>
                 ))}
               </div>
-              {/* Left & right black feather fade */}
+              {/* Left & right progressive blur + black feather fade */}
+              <ProgressiveBlur
+                direction="left"
+                blurLayers={5}
+                blurIntensity={0.45}
+                className="pointer-events-none absolute inset-y-0 left-0 w-10 sm:w-20 z-10"
+              />
+              <ProgressiveBlur
+                direction="right"
+                blurLayers={5}
+                blurIntensity={0.45}
+                className="pointer-events-none absolute inset-y-0 right-0 w-10 sm:w-20 z-10"
+              />
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-y-0 left-0 w-8 sm:w-20 bg-gradient-to-r from-[#1C1B15] via-[#1C1B15]/50 to-transparent z-10"
@@ -142,14 +189,14 @@ export function HomeView({
             </div>
           </div>
         </div>
-      </section>
+      </InView>
 
       {/* ALBUM DELIVERABLES — Video Showcase under Captured Stories */}
-      <section className="max-w-7xl mx-auto px-5 sm:px-8 pb-14 sm:pb-20">
+      <InView as="section" className="max-w-7xl mx-auto px-5 sm:px-8 pb-14 sm:pb-20">
         <div className="rounded-3xl bg-[#1C1B15] text-[#F5F2EC] overflow-hidden border border-white/10 shadow-xl">
           <div className="grid lg:grid-cols-12 items-center">
             <div className="lg:col-span-5 p-7 sm:p-10 lg:p-12 space-y-4">
-              <p className="text-[11px] font-medium tracking-[0.26em] text-[#D9BA77] uppercase">
+              <p className="font-accent text-[11px] font-medium tracking-[0.26em] text-[#D9BA77] uppercase">
                 Album Deliverables
               </p>
               <h2 className="font-serif text-3xl sm:text-4xl leading-[1.08]">
@@ -172,7 +219,7 @@ export function HomeView({
               ) : (
                 <div className="relative w-full h-full flex items-center justify-center">
                   <img
-                    src="/images/albums/rajesh-kalpana-wedding/01.webp"
+                    src={data.heroSlides[0]?.imageUrl || FALLBACK_CATEGORY_IMAGE}
                     alt="Album deliverables preview"
                     loading="lazy"
                     decoding="async"
@@ -192,13 +239,13 @@ export function HomeView({
             </div>
           </div>
         </div>
-      </section>
+      </InView>
 
       {/* EXPLORE CATEGORIES — Compact quick-access cards */}
-      <section className="max-w-7xl mx-auto px-5 sm:px-8 pb-16 sm:pb-24">
+      <InView as="section" className="max-w-7xl mx-auto px-5 sm:px-8 pb-16 sm:pb-24">
         <div className="flex items-end justify-between gap-4 mb-7">
           <div>
-            <p className="text-[11px] font-medium tracking-[0.26em] text-[#8E7743] uppercase mb-1.5">
+            <p className="font-accent text-[11px] font-medium tracking-[0.26em] text-[#8E7743] uppercase mb-1.5">
               Categories
             </p>
             <h2 className="font-serif text-3xl sm:text-4xl text-[#1C1B15] leading-tight">
@@ -208,7 +255,7 @@ export function HomeView({
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5 sm:gap-4">
-          {QUICK_CATEGORIES.map((cat) => (
+          {quickCategories.map((cat) => (
             <button
               key={cat.key}
               onClick={() => onOpenCategory(cat.key)}
@@ -233,7 +280,7 @@ export function HomeView({
             </button>
           ))}
         </div>
-      </section>
+      </InView>
 
       {/* DELIVERABLES & QUALITY BANNER + OFFERS */}
       <section
@@ -264,7 +311,7 @@ export function HomeView({
           <div className="relative z-10 max-w-7xl mx-auto w-full px-5 sm:px-8 py-16">
             <div className="grid lg:grid-cols-12 gap-8 items-center">
               <div className="lg:col-span-6">
-                <p className="text-[11px] font-medium tracking-[0.26em] text-[#D9BA77] uppercase mb-3">
+                <p className="font-accent text-[11px] font-medium tracking-[0.26em] text-[#D9BA77] uppercase mb-3">
                   Our Craft
                 </p>
                 <h2 className="font-serif text-4xl sm:text-5xl text-[#F5F2EC] leading-[1.08] mb-4">
@@ -276,13 +323,15 @@ export function HomeView({
                   See our work style, album finish, and complete quality standards — all
                   in one place before you choose your offer.
                 </p>
-                <button
-                  onClick={() => setShowPackagesDetail((v) => !v)}
-                  className="inline-flex items-center gap-2.5 px-7 py-3 rounded-full bg-[#D9BA77] text-[#1C1B15] text-xs font-semibold tracking-wide hover:bg-[#C8A760] transition-all cursor-pointer"
-                >
-                  {showPackagesDetail ? 'Hide Offer Notes' : 'Explore Offers'}
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
+                <Magnetic intensity={0.22} range={80}>
+                  <button
+                    onClick={() => setShowPackagesDetail((v) => !v)}
+                    className="inline-flex items-center gap-2.5 px-7 py-3 rounded-full bg-[#D9BA77] text-[#1C1B15] text-xs font-semibold tracking-wide hover:bg-[#C8A760] transition-all cursor-pointer"
+                  >
+                    {showPackagesDetail ? 'Hide Offer Notes' : 'Explore Offers'}
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </Magnetic>
               </div>
 
               {data.qualityVideoUrl && (
@@ -304,9 +353,9 @@ export function HomeView({
 
         {/* 3 Offers displayed directly on the main page (ready for final Instagram offer copy) */}
         <div className="bg-[#232219] border-t border-white/10">
-          <div className="max-w-7xl mx-auto px-5 sm:px-8 py-14 sm:py-16">
+          <InView className="max-w-7xl mx-auto px-5 sm:px-8 py-14 sm:py-16">
             <div className="text-center max-w-xl mx-auto mb-10">
-              <p className="text-[11px] font-medium tracking-[0.26em] text-[#D9BA77] uppercase mb-2">
+              <p className="font-accent text-[11px] font-medium tracking-[0.26em] text-[#D9BA77] uppercase mb-2">
                 Exclusive Offers
               </p>
               <h3 className="font-serif text-3xl sm:text-4xl text-[#F5F2EC] leading-tight">
@@ -317,62 +366,83 @@ export function HomeView({
               {data.packages.map((pkg) => (
                 <div
                   key={pkg.id}
-                  className={`relative rounded-2xl p-7 flex flex-col transition-transform duration-300 hover:-translate-y-1 ${
-                    pkg.featured
-                      ? 'bg-[#F7F5F0] text-[#1C1B15] shadow-2xl ring-1 ring-[#D9BA77]'
-                      : 'bg-[#1C1B15]/80 text-[#F5F2EC] border border-white/10'
-                  }`}
+                  className="relative flex flex-col transition-transform duration-300 hover:-translate-y-1"
                 >
                   {pkg.featured && (
-                    <span className="absolute -top-3 right-6 px-3 py-1 rounded-full bg-[#D9BA77] text-[#1C1B15] text-[10px] font-bold tracking-widest uppercase">
+                    <span className="absolute -top-3 right-6 z-20 px-3 py-1 rounded-full bg-[#D9BA77] text-[#1C1B15] text-[10px] font-bold tracking-widest uppercase shadow-md">
                       Most Popular
                     </span>
                   )}
-                  <h3 className="font-serif text-3xl leading-tight mb-1">{pkg.name}</h3>
-                  <p
-                    className={`text-xs mb-5 ${
-                      pkg.featured ? 'text-[#5A574B]' : 'text-[#CFCAC0]'
-                    }`}
-                  >
-                    {pkg.tagline}
-                  </p>
-                  <div className="mb-6 pb-5 border-b border-current/15">
-                    <span className="font-serif text-4xl font-semibold">{pkg.price}</span>
-                    <span
-                      className={`text-xs ml-1.5 ${
-                        pkg.featured ? 'text-[#6A6555]' : 'text-[#BFB9AC]'
-                      }`}
-                    >
-                      starting
-                    </span>
-                  </div>
-
-                  <ul className="space-y-3 mb-8 flex-1">
-                    {pkg.features.filter((f) => f.trim() !== '').map((feat, i) => (
-                      <li key={i} className="flex items-start gap-2.5 text-xs leading-relaxed">
-                        <Check
-                          className={`w-4 h-4 shrink-0 mt-0.5 ${
-                            pkg.featured ? 'text-[#9A7A38]' : 'text-[#D9BA77]'
-                          }`}
-                        />
-                        <span className={pkg.featured ? 'text-[#2D2B22]' : 'text-[#E7E2D8]'}>
-                          {feat}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-
-                  <button
-                    onClick={() => onOpenBooking(`${pkg.name} (${pkg.price})`)}
-                    className={`w-full inline-flex items-center justify-center gap-2 py-3 rounded-full text-xs font-semibold tracking-wide transition-colors cursor-pointer ${
+                  <div
+                    className={`relative rounded-2xl p-7 flex flex-col flex-1 overflow-hidden ${
                       pkg.featured
-                        ? 'bg-[#1C1B15] text-[#F5F2EC] hover:bg-[#323025]'
-                        : 'bg-[#D9BA77] text-[#1C1B15] hover:bg-[#C8A760]'
+                        ? 'bg-[#F7F5F0] text-[#1C1B15] shadow-2xl ring-1 ring-[#D9BA77]'
+                        : 'bg-[#1C1B15]/80 text-[#F5F2EC] border border-white/10'
                     }`}
                   >
-                    <MessageCircle className="w-3.5 h-3.5" />
-                    Claim Offer on WhatsApp
-                  </button>
+                    <Spotlight
+                      size={260}
+                      className={
+                        pkg.featured
+                          ? 'from-[#D9BA77]/28 via-[#D9BA77]/8 to-transparent'
+                          : 'from-[#D9BA77]/22 via-[#D9BA77]/6 to-transparent'
+                      }
+                    />
+                    {pkg.featured && (
+                      <BorderTrail
+                        size={110}
+                        className="bg-gradient-to-l from-[#D9BA77] via-[#E5CFA0] to-transparent"
+                        transition={{ repeat: Infinity, duration: 6, ease: 'linear' }}
+                      />
+                    )}
+                    <div className="relative z-10 flex flex-col flex-1">
+                      <h3 className="font-serif text-3xl leading-tight mb-1">{pkg.name}</h3>
+                      <p
+                        className={`text-xs mb-5 ${
+                          pkg.featured ? 'text-[#5A574B]' : 'text-[#CFCAC0]'
+                        }`}
+                      >
+                        {pkg.tagline}
+                      </p>
+                      <div className="mb-6 pb-5 border-b border-current/15">
+                        <span className="font-serif text-4xl font-semibold tabular-nums">{pkg.price}</span>
+                        <span
+                          className={`text-xs ml-1.5 ${
+                            pkg.featured ? 'text-[#6A6555]' : 'text-[#BFB9AC]'
+                          }`}
+                        >
+                          starting
+                        </span>
+                      </div>
+
+                      <ul className="space-y-3 mb-8 flex-1">
+                        {pkg.features.filter((f) => f.trim() !== '').map((feat, i) => (
+                          <li key={i} className="flex items-start gap-2.5 text-xs leading-relaxed">
+                            <Check
+                              className={`w-4 h-4 shrink-0 mt-0.5 ${
+                                pkg.featured ? 'text-[#9A7A38]' : 'text-[#D9BA77]'
+                              }`}
+                            />
+                            <span className={pkg.featured ? 'text-[#2D2B22]' : 'text-[#E7E2D8]'}>
+                              {feat}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+
+                      <button
+                        onClick={() => onOpenBooking(`${pkg.name} (${pkg.price})`)}
+                        className={`w-full inline-flex items-center justify-center gap-2 py-3 rounded-full text-xs font-semibold tracking-wide transition-colors cursor-pointer ${
+                          pkg.featured
+                            ? 'bg-[#1C1B15] text-[#F5F2EC] hover:bg-[#323025]'
+                            : 'bg-[#D9BA77] text-[#1C1B15] hover:bg-[#C8A760]'
+                        }`}
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" />
+                        Claim Offer on WhatsApp
+                      </button>
+                    </div>
+                  </div>
                 </div>
               ))}
             </div>
@@ -382,7 +452,7 @@ export function HomeView({
                 preferences. Tap any offer above to message us directly on WhatsApp.
               </p>
             )}
-          </div>
+          </InView>
         </div>
       </section>
 
@@ -411,7 +481,7 @@ export function HomeView({
           </div>
 
           <div className="lg:col-span-7 space-y-5">
-            <p className="text-[11px] font-medium tracking-[0.26em] text-[#8E7743] uppercase">
+            <p className="font-accent text-[11px] font-medium tracking-[0.26em] text-[#8E7743] uppercase">
               {data.about.eyebrow}
             </p>
             <h2 className="font-serif text-4xl sm:text-5xl text-[#1C1B15] leading-[1.08]">
@@ -446,7 +516,7 @@ export function HomeView({
         <div className="max-w-7xl mx-auto px-5 sm:px-8">
           <div className="grid lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-3">
-              <p className="text-[10px] tracking-[0.28em] uppercase text-[#D9BA77] mb-2">
+              <p className="font-accent text-[10px] tracking-[0.28em] uppercase text-[#D9BA77] mb-2">
                 Kind Words
               </p>
               <h2 className="font-serif text-3xl sm:text-4xl leading-tight">
@@ -516,9 +586,9 @@ export function HomeView({
       </section>
 
       {/* CONTACT SECTION (Call, WhatsApp, Instagram, Email, Website — requested in call!) */}
-      <section id="contact" className="max-w-7xl mx-auto px-5 sm:px-8 py-16 sm:py-20 scroll-mt-20">
-        <div className="text-center max-w-2xl mx-auto mb-12">
-          <p className="text-[11px] font-medium tracking-[0.26em] text-[#8E7743] uppercase mb-2">
+      <InView as="section" className="max-w-7xl mx-auto px-5 sm:px-8 py-16 sm:py-20 scroll-mt-20">
+        <div id="contact" className="text-center max-w-2xl mx-auto mb-12 scroll-mt-24">
+          <p className="font-accent text-[11px] font-medium tracking-[0.26em] text-[#8E7743] uppercase mb-2">
             Get In Touch
           </p>
           <h2 className="font-serif text-4xl sm:text-5xl text-[#1C1B15]">
@@ -588,7 +658,7 @@ export function HomeView({
           </a>
 
           <a
-            href="https://www.google.com/maps?q=9.934417,78.0475"
+            href={data.contact.websiteUrl || 'https://www.google.com/maps?q=9.934417,78.0475'}
             target="_blank"
             rel="noopener noreferrer"
             className="flex flex-col items-center text-center p-6 rounded-2xl bg-[#F7F5F0] border border-[#E2DBC9] hover:border-[#D9BA77] hover:shadow-md transition-all sm:col-span-2 lg:col-span-1"
@@ -609,7 +679,7 @@ export function HomeView({
           <MapPin className="w-3.5 h-3.5 text-[#9A7A38]" />
           {data.contact.address}
         </p>
-      </section>
+      </InView>
 
       {/* BOTTOM CTA BANNER — Let's Capture Your Story (matching mockup) */}
       <section className="relative bg-[#1C1B15] overflow-hidden py-20 sm:py-24">
@@ -630,22 +700,26 @@ export function HomeView({
             Get in touch with us to book your date or know more about our offers.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <a
-              href={waUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-8 py-3.5 rounded-full bg-[#D9BA77] text-[#1C1B15] text-sm font-semibold hover:bg-[#C8A760] transition-colors shadow-lg"
-            >
-              <MessageCircle className="w-4 h-4" />
-              Chat on WhatsApp
-            </a>
-            <button
-              onClick={() => onOpenBooking()}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-8 py-3.5 rounded-full border border-[#D9BA77]/75 text-[#F5F2EC] text-sm font-medium hover:bg-[#D9BA77] hover:text-[#1C1B15] transition-all cursor-pointer"
-            >
-              Book Now
-              <ArrowRight className="w-4 h-4" />
-            </button>
+            <Magnetic intensity={0.22} range={80} className="w-full sm:w-auto">
+              <a
+                href={waUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-8 py-3.5 rounded-full bg-[#D9BA77] text-[#1C1B15] text-sm font-semibold hover:bg-[#C8A760] transition-colors shadow-lg"
+              >
+                <MessageCircle className="w-4 h-4" />
+                Chat on WhatsApp
+              </a>
+            </Magnetic>
+            <Magnetic intensity={0.22} range={80} className="w-full sm:w-auto">
+              <button
+                onClick={() => onOpenBooking()}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-8 py-3.5 rounded-full border border-[#D9BA77]/75 text-[#F5F2EC] text-sm font-medium hover:bg-[#D9BA77] hover:text-[#1C1B15] transition-all cursor-pointer"
+              >
+                Book Now
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </Magnetic>
           </div>
         </div>
       </section>

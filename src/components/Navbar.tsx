@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
 import { ArrowRight, Menu, X, Camera } from 'lucide-react';
+import { motion } from 'motion/react';
+import { Magnetic } from './motion-primitives/magnetic';
 import type { SiteData } from '../types';
 
 interface NavbarProps {
@@ -28,12 +30,12 @@ export function JiruLogo({ logoUrl, compact = false }: { logoUrl: string | null;
         <span className="h-[1px] w-3 bg-[#D9BA77]/70" />
       </div>
       <span
-        className={`font-serif inline-flex items-baseline ${compact ? 'text-xl' : 'text-2xl'} tracking-[0.18em] font-medium text-[#F5F2EC]`}
+        className={`font-accent inline-flex items-baseline ${compact ? 'text-[19px]' : 'text-[22px]'} tracking-[0.22em] font-medium text-[#F5F2EC]`}
       >
-        <span className="inline-block text-[0.86em] -translate-y-[0.06em]">J</span>
+        <span className="inline-block text-[0.94em]">J</span>
         <span>IRU</span>
       </span>
-      <span className="text-[8px] tracking-[0.34em] text-[#D9BA77]/90 uppercase mt-0.5">
+      <span className="text-[8px] font-medium tracking-[0.38em] text-[#D9BA77]/90 uppercase mt-0.5">
         Photography
       </span>
     </div>
@@ -100,7 +102,11 @@ export function Navbar({ data, activeView, onNavigate, onOpenBooking }: NavbarPr
               >
                 {item.label}
                 {isActive && (
-                  <span className="absolute bottom-0 left-0 right-0 h-[1.5px] bg-[#D9BA77] rounded-full" />
+                  <motion.span
+                    layoutId="nav-active-underline"
+                    transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+                    className="absolute bottom-0 left-0 right-0 h-[1.5px] bg-[#D9BA77] rounded-full"
+                  />
                 )}
               </button>
             );
@@ -108,13 +114,15 @@ export function Navbar({ data, activeView, onNavigate, onOpenBooking }: NavbarPr
         </nav>
 
         <div className="hidden lg:flex items-center gap-3">
-          <button
-            onClick={() => onOpenBooking()}
-            className="inline-flex items-center gap-2 px-5 py-2 rounded-full border border-[#D9BA77]/80 text-[#F5F2EC] text-[13px] font-medium tracking-wide hover:bg-[#D9BA77] hover:text-[#1C1B15] transition-all cursor-pointer"
-          >
-            Book Now
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
+          <Magnetic intensity={0.22} range={70}>
+            <button
+              onClick={() => onOpenBooking()}
+              className="inline-flex items-center gap-2 px-5 py-2 rounded-full border border-[#D9BA77]/80 text-[#F5F2EC] text-[13px] font-medium tracking-wide hover:bg-[#D9BA77] hover:text-[#1C1B15] transition-all cursor-pointer"
+            >
+              Book Now
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </Magnetic>
         </div>
 
         {/* Mobile Toggle */}

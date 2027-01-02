@@ -1,5 +1,7 @@
 import { ArrowLeft, ArrowRight, Camera, Video, Heart, Baby } from 'lucide-react';
 import { MaternityIcon } from './MaternityIcon';
+import { TextEffect } from './motion-primitives/text-effect';
+import { InView } from './motion-primitives/in-view';
 import type { CategoryKey, SiteData } from '../types';
 
 interface ServicesPageProps {
@@ -43,12 +45,18 @@ export function ServicesPage({
             <ArrowLeft className="w-3.5 h-3.5" />
             Back to Home
           </button>
-          <p className="text-[11px] tracking-[0.28em] uppercase text-[#D9BA77] mb-2">
+          <p className="font-accent text-[11px] tracking-[0.28em] uppercase text-[#D9BA77] mb-2">
             What We Offer
           </p>
-          <h1 className="font-serif text-4xl sm:text-5xl md:text-6xl leading-none">
+          <TextEffect
+            as="h1"
+            per="word"
+            preset="fade-in-blur"
+            speedReveal={1.4}
+            className="font-serif text-4xl sm:text-5xl md:text-6xl leading-none"
+          >
             Our Services
-          </h1>
+          </TextEffect>
           <p className="text-xs sm:text-sm text-[#D6D0C4] mt-3 max-w-xl">
             Thoughtful photography and cinematography tailored for weddings, outdoor love
             stories, newborns, and maternity celebrations.
@@ -60,11 +68,27 @@ export function ServicesPage({
       <section className="max-w-6xl mx-auto px-5 sm:px-8 py-14 sm:py-20 space-y-8 sm:space-y-12">
         {data.services.map((srv, idx) => {
           const Icon = SERVICE_ICONS[srv.categoryKey] ?? Camera;
-          const imageUrl = SERVICE_IMAGES[srv.categoryKey] ?? '/images/albums/rajesh-kalpana-wedding/12.webp';
+          const dynamicImages: Record<CategoryKey, string> = {
+            'wedding-photography':
+              data.albums.find((a) => a.category === 'wedding-photography')?.coverUrl ||
+              SERVICE_IMAGES['wedding-photography'],
+            'wedding-films':
+              data.films[0]?.thumbnailUrl || SERVICE_IMAGES['wedding-films'],
+            'pre-post-wedding':
+              data.albums.find((a) => a.category === 'pre-post-wedding')?.coverUrl ||
+              SERVICE_IMAGES['pre-post-wedding'],
+            newborn: data.newbornGallery[0]?.url || SERVICE_IMAGES.newborn,
+            maternity: data.maternityGallery[0]?.url || SERVICE_IMAGES.maternity,
+          };
+          const imageUrl =
+            dynamicImages[srv.categoryKey] ??
+            SERVICE_IMAGES[srv.categoryKey] ??
+            '/images/albums/rajesh-kalpana-wedding/12.webp';
           const isReversed = idx % 2 === 1;
 
           return (
-            <article
+            <InView
+              as="article"
               key={srv.id}
               className="group grid lg:grid-cols-12 bg-[#F7F5F0] rounded-3xl overflow-hidden border border-[#E2DBC9] hover:border-[#D9BA77] shadow-sm hover:shadow-xl transition-all duration-300"
             >
@@ -138,7 +162,7 @@ export function ServicesPage({
                   </button>
                 </div>
               </div>
-            </article>
+            </InView>
           );
         })}
       </section>

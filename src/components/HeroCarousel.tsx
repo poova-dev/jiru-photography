@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { TextEffect } from './motion-primitives/text-effect';
+import { Magnetic } from './motion-primitives/magnetic';
 import type { HeroSlide } from '../types';
 
 interface HeroCarouselProps {
@@ -118,33 +120,41 @@ export function HeroCarousel({ slides, onBookDate }: HeroCarouselProps) {
 
       {/* Content + Mobile Carousel Controls stacked cleanly so they never overlap */}
       <div className="relative z-10 max-w-7xl mx-auto h-full px-5 sm:px-8 flex flex-col justify-end sm:justify-center pb-16 sm:pb-24 pt-24">
-        <div key={activeSlide.id} className="max-w-xl animate-fade-in">
-          <p className="text-[10px] sm:text-xs font-medium tracking-[0.2em] sm:tracking-[0.28em] text-[#D9BA77] uppercase mb-2.5 sm:mb-5 leading-relaxed">
+        <div key={activeSlide.id} className="max-w-xl">
+          <p className="font-accent text-[10px] sm:text-[11px] font-medium tracking-[0.22em] sm:tracking-[0.28em] text-[#D9BA77] uppercase mb-3 sm:mb-5 leading-relaxed animate-fade-in">
             {activeSlide.eyebrow}
           </p>
 
-          <h1 className="font-serif text-[34px] sm:text-6xl md:text-[68px] font-medium text-[#F5F2EC] leading-[1.06] whitespace-pre-line">
+          <TextEffect
+            as="h1"
+            per="word"
+            preset="fade-in-blur"
+            speedReveal={1.2}
+            className="font-serif text-[36px] sm:text-6xl md:text-[66px] font-normal text-[#F5F2EC] leading-[1.08] tracking-[-0.02em]"
+          >
             {activeSlide.headline}
-          </h1>
+          </TextEffect>
 
           {/* Delicate gold heart divider */}
-          <div className="flex items-center gap-3 my-3 sm:my-5 max-w-[130px] sm:max-w-[160px]">
+          <div className="flex items-center gap-3 my-3.5 sm:my-5 max-w-[130px] sm:max-w-[160px] animate-fade-in">
             <span className="h-[1px] flex-1 bg-[#D9BA77]/60" />
             <span className="text-[#D9BA77] text-xs">♡</span>
             <span className="h-[1px] flex-1 bg-[#D9BA77]/60" />
           </div>
 
-          <p className="text-[13px] sm:text-base text-[#E7E2D8]/90 font-light leading-relaxed max-w-xs sm:max-w-md mb-5 sm:mb-8">
+          <p className="text-[13px] sm:text-[15px] text-[#E7E2D8]/90 font-light leading-relaxed max-w-xs sm:max-w-md mb-5 sm:mb-8 animate-fade-in">
             {activeSlide.subtext}
           </p>
 
-          <button
-            onClick={onBookDate}
-            className="inline-flex items-center gap-2 px-6 sm:px-7 py-2.5 sm:py-3.5 rounded-full bg-[#D9BA77] text-[#1C1B15] text-xs sm:text-sm font-semibold tracking-wide hover:bg-[#C8A760] transition-all shadow-lg shadow-black/25 cursor-pointer"
-          >
-            Book Your Date
-            <ArrowRight className="w-4 h-4" />
-          </button>
+          <Magnetic intensity={0.22} range={80}>
+            <button
+              onClick={onBookDate}
+              className="inline-flex items-center gap-2 px-6 sm:px-7 py-2.5 sm:py-3.5 rounded-full bg-[#D9BA77] text-[#1C1B15] text-xs sm:text-sm font-semibold tracking-wide hover:bg-[#C8A760] transition-all shadow-lg shadow-black/25 cursor-pointer"
+            >
+              Book Your Date
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </Magnetic>
         </div>
 
         {/* Mobile/Tablet controls sit directly below content (zero overlap on any height) */}

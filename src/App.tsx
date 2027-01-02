@@ -12,6 +12,7 @@ import { NotFoundPage } from './components/NotFoundPage';
 import { Footer } from './components/Footer';
 import { BookingModal } from './components/BookingModal';
 import { FloatingActions } from './components/FloatingActions';
+import { ScrollProgress } from './components/motion-primitives/scroll-progress';
 import { useSiteStore } from './store/useSiteStore';
 import type { CategoryKey } from './types';
 
@@ -57,7 +58,17 @@ function getInitialView(): ViewMode {
 }
 
 export default function App() {
-  const { data, updateData, resetToDefaults } = useSiteStore();
+  const {
+    data,
+    updateData,
+    resetToDefaults,
+    saveToCloud,
+    syncStatus,
+    syncError,
+    lastSavedAt,
+    storageWarning,
+    isDirty,
+  } = useSiteStore();
   const [view, setView] = useState<ViewMode>(getInitialView);
   const [portfolioCategory, setPortfolioCategory] = useState<CategoryKey>('wedding-photography');
   const [selectedAlbumId, setSelectedAlbumId] = useState<string | null>(null);
@@ -143,6 +154,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F2EFE9] text-[#1C1B15]">
+      <ScrollProgress className="fixed top-0 left-0 right-0 z-[70] h-[2px] bg-gradient-to-r from-[#B89348] via-[#D9BA77] to-[#EBD29B]" />
       <Navbar
         data={data}
         activeView={view}
@@ -217,6 +229,12 @@ export default function App() {
             data={data}
             onUpdateData={updateData}
             onReset={resetToDefaults}
+            onSaveToCloud={saveToCloud}
+            syncStatus={syncStatus}
+            syncError={syncError}
+            lastSavedAt={lastSavedAt}
+            storageWarning={storageWarning}
+            isDirty={isDirty}
             onBackHome={() => handleNavigate('home', 'top')}
           />
         )}

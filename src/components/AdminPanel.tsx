@@ -18,16 +18,31 @@ import {
   ChevronRight,
   Star,
   X,
+  Cloud,
+  CloudOff,
+  Save,
+  Link2,
+  Loader2,
+  MessageSquareQuote,
 } from 'lucide-react';
 import { MaternityIcon } from './MaternityIcon';
 import { LIMITS } from '../types';
 import type { ClientAlbum, SiteData, WeddingFilm } from '../types';
+import type { SyncStatus } from '../store/useSiteStore';
+import { isCloudinaryConfigured, uploadMediaFile } from '../lib/cloudinary';
+import { isFirebaseConfigured } from '../lib/firebase';
 
 interface AdminPanelProps {
   data: SiteData;
   initialTab?: string;
   onUpdateData: (updater: (prev: SiteData) => SiteData) => void;
   onReset: () => void;
+  onSaveToCloud: () => Promise<boolean>;
+  syncStatus: SyncStatus;
+  syncError: string | null;
+  lastSavedAt: string | null;
+  storageWarning: string | null;
+  isDirty: boolean;
   onBackHome: () => void;
 }
 
@@ -47,6 +62,12 @@ export function AdminPanel({
   initialTab = 'overview',
   onUpdateData,
   onReset,
+  onSaveToCloud,
+  syncStatus,
+  syncError,
+  lastSavedAt,
+  storageWarning,
+  isDirty,
   onBackHome,
 }: AdminPanelProps) {
   const validInitial = (
@@ -68,30 +89,49 @@ export function AdminPanel({
   const [tab, setTab] = useState<AdminTab>(validInitial);
   const [notice, setNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [editingAlbumId, setEditingAlbumId] = useState<string | null>(null);
+  const [uploadState, setUploadState] = useState<{
+    active: boolean;
+    label: string;
+    percent: number;
+  }>({ active: false, label: '', percent: 0 });
+  const [urlDraft, setUrlDraft] = useState<Record<string, string>>({});
 
   const flash = (type: 'ok' | 'err', text: string) => {
     setNotice({ type, text });
-    window.setTimeout(() => setNotice(null), 4000);
+    window.setTimeout(() => setNotice(null), 4500);
   };
 
-  const readFileAsDataUrl = (file: File): Promise<string> =>
-    new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result));
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
-    });
-
-  const validateImage = (file: File): number | null => {
+  const validateFileSize = (file: File, kind: 'image' | 'video'): number | null => {
     const sizeMB = file.size / (1024 * 1024);
-    if (sizeMB > LIMITS.MAX_IMAGE_MB) {
-      flash(
-        'err',
-        `"${file.name}" (${sizeMB.toFixed(1)} MB) exceeds the ${LIMITS.MAX_IMAGE_MB} MB image limit.`
-      );
+    const limit = kind === 'image' ? LIMITS.MAX_IMAGE_MB : LIMITS.MAX_VIDEO_MB;
+    if (sizeMB > limit) {
+      flash('err', `"${file.name}" (${sizeMB.toFixed(1)} MB) exceeds the ${limit} MB ${kind} limit.`);
       return null;
     }
-    return sizeMB;
+    return Number(sizeMB.toFixed(2));
+  };
+
+  const uploadSingle = async (
+    file: File,
+    folder: string,
+    resourceType: 'image' | 'video' = 'image'
+  ) => {
+    if (validateFileSize(file, resourceType) === null) return null;
+    try {
+      setUploadState({ active: true, label: `Uploading ${file.name}...`, percent: 5 });
+      const result = await uploadMediaFile(file, {
+        folder,
+        resourceType,
+        onProgress: (percent) =>
+          setUploadState({ active: true, label: `Uploading ${file.name}...`, percent }),
+      });
+      return result;
+    } catch (err) {
+      flash('err', err instanceof Error ? err.message : 'Upload failed.');
+      return null;
+    } finally {
+      setUploadState({ active: false, label: '', percent: 0 });
+    }
   };
 
   const weddingAlbums = data.albums.filter((a) => a.category === 'wedding-photography');
@@ -106,64 +146,113 @@ export function AdminPanel({
     setEditingAlbumId(null);
   };
 
-  const handleLogoUpload = async (file?: File) => {
-    if (!file) return;
-    if (validateImage(file) === null) return;
-    const url = await readFileAsDataUrl(file);
-    onUpdateData((prev) => ({ ...prev, logoUrl: url }));
-    flash('ok', 'Studio logo updated.');
+  const handleManualSave = async () => {
+    const ok = await onSaveToCloud();
+    if (ok) {
+      flash(
+        'ok',
+        isFirebaseConfigured
+          ? 'Saved to Firebase Firestore — live for all visitors!'
+          : 'Saved locally (add Firebase keys in .env.local to publish live).'
+      );
+    } else {
+      flash('err', syncError || 'Failed to save to Firebase Firestore.');
+    }
   };
 
-  const handleMaternityIconUpload = async (file?: File) => {
+  const handleLogoUpload = async (input: HTMLInputElement) => {
+    const file = input.files?.[0];
+    input.value = '';
     if (!file) return;
-    if (validateImage(file) === null) return;
-    const url = await readFileAsDataUrl(file);
-    onUpdateData((prev) => ({ ...prev, maternityIconUrl: url }));
-    flash('ok', 'Maternity icon updated.');
+    const res = await uploadSingle(file, 'jiru-photography/branding', 'image');
+    if (!res) return;
+    onUpdateData((prev) => ({ ...prev, logoUrl: res.url }));
+    flash(
+      'ok',
+      res.mode === 'cloudinary'
+        ? 'Studio logo uploaded to Cloudinary.'
+        : 'Studio logo updated (local preview).'
+    );
+  };
+
+  const handleMaternityIconUpload = async (input: HTMLInputElement) => {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    const res = await uploadSingle(file, 'jiru-photography/branding', 'image');
+    if (!res) return;
+    onUpdateData((prev) => ({ ...prev, maternityIconUrl: res.url }));
+    flash(
+      'ok',
+      res.mode === 'cloudinary'
+        ? 'Maternity icon uploaded to Cloudinary.'
+        : 'Maternity icon updated (local preview).'
+    );
   };
 
   const handleHomepageVideoUpload = async (
     field: 'deliverablesVideoUrl' | 'qualityVideoUrl',
-    file?: File
+    input: HTMLInputElement
   ) => {
+    const file = input.files?.[0];
+    input.value = '';
     if (!file) return;
-    const sizeMB = file.size / (1024 * 1024);
-    if (sizeMB > LIMITS.MAX_VIDEO_MB) {
-      flash(
-        'err',
-        `"${file.name}" (${sizeMB.toFixed(1)} MB) exceeds the ${LIMITS.MAX_VIDEO_MB} MB video limit.`
-      );
-      return;
-    }
-    const url = await readFileAsDataUrl(file);
-    onUpdateData((prev) => ({ ...prev, [field]: url }));
-    flash('ok', 'Video updated for this session.');
+    const res = await uploadSingle(file, 'jiru-photography/videos', 'video');
+    if (!res) return;
+    onUpdateData((prev) => ({ ...prev, [field]: res.url }));
+    flash(
+      'ok',
+      res.mode === 'cloudinary'
+        ? `Video uploaded to Cloudinary (${res.sizeMB} MB).`
+        : 'Video attached for this session preview (configure Cloudinary for permanent hosting).'
+    );
   };
 
-  const handleAddHeroSlide = async (file?: File) => {
+  const handleAddHeroSlide = async (input: HTMLInputElement) => {
+    const file = input.files?.[0];
+    input.value = '';
     if (!file) return;
     if (data.heroSlides.length >= LIMITS.MAX_HERO_SLIDES) {
       flash('err', `Hero carousel is limited to ${LIMITS.MAX_HERO_SLIDES} slides.`);
       return;
     }
-    const sizeMB = validateImage(file);
-    if (sizeMB === null) return;
-    const url = await readFileAsDataUrl(file);
+    const res = await uploadSingle(file, 'jiru-photography/hero', 'image');
+    if (!res) return;
     onUpdateData((prev) => ({
       ...prev,
       heroSlides: [
         ...prev.heroSlides,
         {
           id: `hero-${Date.now()}`,
-          imageUrl: url,
+          imageUrl: res.url,
           eyebrow: 'JIRU PHOTOGRAPHY',
           headline: 'Timeless Moments\nCaptured With\nSoul & Grace',
           subtext: 'Authentic weddings, outdoor shoots, newborn, and maternity portraits.',
-          sizeMB,
+          sizeMB: res.sizeMB,
         },
       ],
     }));
-    flash('ok', 'Added new hero slide.');
+    flash(
+      'ok',
+      res.mode === 'cloudinary'
+        ? 'Added hero slide (Cloudinary).'
+        : 'Added hero slide (local preview).'
+    );
+  };
+
+  const handleReplaceHeroImage = async (slideId: string, input: HTMLInputElement) => {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    const res = await uploadSingle(file, 'jiru-photography/hero', 'image');
+    if (!res) return;
+    onUpdateData((prev) => ({
+      ...prev,
+      heroSlides: prev.heroSlides.map((s) =>
+        s.id === slideId ? { ...s, imageUrl: res.url, sizeMB: res.sizeMB } : s
+      ),
+    }));
+    flash('ok', 'Hero slide image updated.');
   };
 
   const handleCreateClient = (category: 'wedding-photography' | 'pre-post-wedding') => {
@@ -172,7 +261,7 @@ export function AdminPanel({
       id,
       category,
       coupleName: 'New Couple',
-      eventTitle: category === 'wedding-photography' ? 'Wedding Celebration' : 'Outdoor Shoot',
+      eventTitle: category === 'wedding-photography' ? 'Wedding Celebration' : 'Engagement / Outdoor Shoot',
       location: 'Madurai',
       date: new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
       coverUrl:
@@ -196,21 +285,52 @@ export function AdminPanel({
     flash('ok', 'Client album deleted.');
   };
 
-  const handleAlbumPhotoUpload = async (albumId: string, files: FileList | null) => {
-    if (!files || files.length === 0) return;
-    const added: { id: string; url: string; caption: string; sizeMB: number }[] = [];
+  const handleAlbumPhotoUpload = async (
+    albumId: string,
+    category: 'wedding-photography' | 'pre-post-wedding',
+    input: HTMLInputElement
+  ) => {
+    const files = input.files ? Array.from(input.files) : [];
+    input.value = '';
+    if (files.length === 0) return;
 
-    for (const file of Array.from(files)) {
-      const sizeMB = validateImage(file);
-      if (sizeMB === null) continue;
-      const url = await readFileAsDataUrl(file);
-      added.push({
-        id: `ph-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        url,
-        caption: file.name.replace(/\.[^.]+$/, ''),
-        sizeMB,
-      });
+    const folder = `jiru-photography/${category === 'wedding-photography' ? 'weddings' : 'pre-post'}/${albumId}`;
+    const added: { id: string; url: string; caption: string; sizeMB: number; uploadedAt: string }[] = [];
+
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      if (validateFileSize(file, 'image') === null) continue;
+      try {
+        setUploadState({
+          active: true,
+          label: `Uploading ${i + 1} of ${files.length}: ${file.name}`,
+          percent: Math.round((i / files.length) * 100),
+        });
+        const res = await uploadMediaFile(file, {
+          folder,
+          resourceType: 'image',
+          onProgress: (p) => {
+            const overall = Math.round(((i + p / 100) / files.length) * 100);
+            setUploadState({
+              active: true,
+              label: `Uploading ${i + 1} of ${files.length}: ${file.name}`,
+              percent: overall,
+            });
+          },
+        });
+        added.push({
+          id: `ph-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          url: res.url,
+          caption: file.name.replace(/\.[^.]+$/, ''),
+          sizeMB: res.sizeMB,
+          uploadedAt: new Date().toISOString(),
+        });
+      } catch (err) {
+        flash('err', err instanceof Error ? err.message : `Failed to upload ${file.name}.`);
+      }
     }
+
+    setUploadState({ active: false, label: '', percent: 0 });
 
     if (added.length > 0) {
       onUpdateData((prev) => ({
@@ -225,35 +345,142 @@ export function AdminPanel({
           };
         }),
       }));
-      flash('ok', `Uploaded ${added.length} photo(s).`);
+      flash(
+        'ok',
+        `Uploaded ${added.length} photo(s) ${
+          isCloudinaryConfigured ? 'to Cloudinary' : '(local preview mode)'
+        }.`
+      );
     }
+  };
+
+  const handleAddAlbumPhotoByUrl = (albumId: string) => {
+    const key = `album-${albumId}`;
+    const raw = (urlDraft[key] ?? '').trim();
+    if (!raw) return;
+    onUpdateData((prev) => ({
+      ...prev,
+      albums: prev.albums.map((a) => {
+        if (a.id !== albumId) return a;
+        const nextPhotos = [
+          ...a.photos,
+          {
+            id: `ph-${Date.now()}`,
+            url: raw,
+            caption: `${a.coupleName} ${a.photos.length + 1}`,
+            sizeMB: 0,
+            uploadedAt: new Date().toISOString(),
+          },
+        ];
+        return {
+          ...a,
+          coverUrl: a.photos.length === 0 ? raw : a.coverUrl,
+          photos: nextPhotos,
+        };
+      }),
+    }));
+    setUrlDraft((d) => ({ ...d, [key]: '' }));
+    flash('ok', 'Added photo from URL.');
+  };
+
+  const handleDeleteAlbumPhoto = (albumId: string, photoId: string) => {
+    onUpdateData((prev) => ({
+      ...prev,
+      albums: prev.albums.map((a) => {
+        if (a.id !== albumId) return a;
+        const deleted = a.photos.find((ph) => ph.id === photoId);
+        const remaining = a.photos.filter((ph) => ph.id !== photoId);
+        const nextCover =
+          deleted && a.coverUrl === deleted.url
+            ? remaining[0]?.url || a.coverUrl
+            : a.coverUrl;
+        return {
+          ...a,
+          coverUrl: nextCover,
+          photos: remaining,
+        };
+      }),
+    }));
   };
 
   const handleCollageUpload = async (
     target: 'newbornGallery' | 'maternityGallery',
-    files: FileList | null
+    input: HTMLInputElement
   ) => {
-    if (!files || files.length === 0) return;
-    const added: { id: string; url: string; caption: string; sizeMB: number }[] = [];
-    for (const file of Array.from(files)) {
-      const sizeMB = validateImage(file);
-      if (sizeMB === null) continue;
-      const url = await readFileAsDataUrl(file);
-      added.push({
-        id: `col-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        url,
-        caption: file.name.replace(/\.[^.]+$/, ''),
-        sizeMB,
-      });
+    const files = input.files ? Array.from(input.files) : [];
+    input.value = '';
+    if (files.length === 0) return;
+
+    const folder = `jiru-photography/${target === 'newbornGallery' ? 'newborn' : 'maternity'}`;
+    const added: { id: string; url: string; caption: string; sizeMB: number; uploadedAt: string }[] = [];
+
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      if (validateFileSize(file, 'image') === null) continue;
+      try {
+        setUploadState({
+          active: true,
+          label: `Uploading ${i + 1} of ${files.length}: ${file.name}`,
+          percent: Math.round((i / files.length) * 100),
+        });
+        const res = await uploadMediaFile(file, {
+          folder,
+          resourceType: 'image',
+          onProgress: (p) => {
+            const overall = Math.round(((i + p / 100) / files.length) * 100);
+            setUploadState({
+              active: true,
+              label: `Uploading ${i + 1} of ${files.length}: ${file.name}`,
+              percent: overall,
+            });
+          },
+        });
+        added.push({
+          id: `col-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          url: res.url,
+          caption: file.name.replace(/\.[^.]+$/, ''),
+          sizeMB: res.sizeMB,
+          uploadedAt: new Date().toISOString(),
+        });
+      } catch (err) {
+        flash('err', err instanceof Error ? err.message : `Failed to upload ${file.name}.`);
+      }
     }
+
+    setUploadState({ active: false, label: '', percent: 0 });
 
     if (added.length > 0) {
       onUpdateData((prev) => ({
         ...prev,
         [target]: [...prev[target], ...added],
       }));
-      flash('ok', `Uploaded ${added.length} photo(s).`);
+      flash(
+        'ok',
+        `Uploaded ${added.length} photo(s) ${
+          isCloudinaryConfigured ? 'to Cloudinary' : '(local preview mode)'
+        }.`
+      );
     }
+  };
+
+  const handleAddCollageByUrl = (target: 'newbornGallery' | 'maternityGallery') => {
+    const raw = (urlDraft[target] ?? '').trim();
+    if (!raw) return;
+    onUpdateData((prev) => ({
+      ...prev,
+      [target]: [
+        ...prev[target],
+        {
+          id: `col-${Date.now()}`,
+          url: raw,
+          caption: target === 'newbornGallery' ? 'Newborn portrait' : 'Maternity portrait',
+          sizeMB: 0,
+          uploadedAt: new Date().toISOString(),
+        },
+      ],
+    }));
+    setUrlDraft((d) => ({ ...d, [target]: '' }));
+    flash('ok', 'Added photo from URL.');
   };
 
   const handleAddFilm = () => {
@@ -272,33 +499,35 @@ export function AdminPanel({
     flash('ok', 'Added new film slot.');
   };
 
-  const handleFilmUpload = async (filmId: string, file?: File) => {
+  const handleFilmUpload = async (filmId: string, input: HTMLInputElement) => {
+    const file = input.files?.[0];
+    input.value = '';
     if (!file) return;
-    const sizeMB = file.size / (1024 * 1024);
-    if (sizeMB > LIMITS.MAX_VIDEO_MB) {
-      flash(
-        'err',
-        `"${file.name}" (${sizeMB.toFixed(1)} MB) exceeds the ${LIMITS.MAX_VIDEO_MB} MB video limit.`
-      );
-      return;
-    }
-    const objectUrl = URL.createObjectURL(file);
+    const res = await uploadSingle(file, 'jiru-photography/films', 'video');
+    if (!res) return;
     onUpdateData((prev) => ({
       ...prev,
       films: prev.films.map((f) =>
-        f.id === filmId ? { ...f, videoUrl: objectUrl, sizeMB } : f
+        f.id === filmId ? { ...f, videoUrl: res.url, sizeMB: res.sizeMB } : f
       ),
     }));
-    flash('ok', `Video ready (${sizeMB.toFixed(1)} MB).`);
+    flash(
+      'ok',
+      res.mode === 'cloudinary'
+        ? `Film uploaded to Cloudinary (${res.sizeMB} MB).`
+        : `Video ready for preview (${res.sizeMB} MB). Add Cloudinary keys or paste an MP4 URL for permanent hosting.`
+    );
   };
 
-  const handleFilmThumbUpload = async (filmId: string, file?: File) => {
+  const handleFilmThumbUpload = async (filmId: string, input: HTMLInputElement) => {
+    const file = input.files?.[0];
+    input.value = '';
     if (!file) return;
-    if (validateImage(file) === null) return;
-    const url = await readFileAsDataUrl(file);
+    const res = await uploadSingle(file, 'jiru-photography/films/thumbs', 'image');
+    if (!res) return;
     onUpdateData((prev) => ({
       ...prev,
-      films: prev.films.map((f) => (f.id === filmId ? { ...f, thumbnailUrl: url } : f)),
+      films: prev.films.map((f) => (f.id === filmId ? { ...f, thumbnailUrl: res.url } : f)),
     }));
     flash('ok', 'Film thumbnail updated.');
   };
@@ -357,7 +586,7 @@ export function AdminPanel({
     {
       heading: 'Studio',
       items: [
-        { id: 'about', label: 'About & Offers', icon: UserCheck },
+        { id: 'about', label: 'About, Offers & Reviews', icon: UserCheck },
         { id: 'contact', label: 'Contact & WhatsApp', icon: PhoneCall },
       ],
     },
@@ -376,7 +605,7 @@ export function AdminPanel({
     <div className="min-h-screen bg-[#F4F4F2] text-[#181816] pt-20 pb-16 font-sans">
       {/* Top Admin Utility Bar */}
       <div className="sticky top-[68px] z-30 bg-white/95 backdrop-blur border-b border-[#E5E5E1]">
-        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <button
               onClick={onBackHome}
@@ -389,25 +618,95 @@ export function AdminPanel({
             <div className="hidden sm:flex items-center gap-2 text-xs text-[#6E6E66] truncate">
               <span className="font-semibold text-[#181816]">Studio CMS</span>
               <ChevronRight className="w-3.5 h-3.5 text-[#B0B0A8]" />
-              <span className="capitalize">{tab === 'prepost' ? 'Pre & Post Wedding' : tab}</span>
+              <span className="capitalize">
+                {tab === 'prepost' ? 'Pre & Post Wedding' : tab === 'about' ? 'About, Offers & Reviews' : tab}
+              </span>
             </div>
           </div>
 
-          <button
-            onClick={() => {
-              if (window.confirm('Restore all demo content? Unsaved changes will be reset.')) {
-                onReset();
-                setEditingAlbumId(null);
-                flash('ok', 'Demo content restored.');
-              }
-            }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium text-[#6E6E66] hover:text-[#181816] hover:bg-[#F4F4F2] transition-colors cursor-pointer"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            Reset Demo
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            {/* Sync Status Pill */}
+            <span
+              className={`hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border ${
+                syncStatus === 'synced'
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                  : syncStatus === 'saving' || syncStatus === 'connecting'
+                  ? 'bg-amber-50 border-amber-200 text-amber-800'
+                  : syncStatus === 'error'
+                  ? 'bg-red-50 border-red-200 text-red-700'
+                  : 'bg-[#F4F4F2] border-[#E2E2DE] text-[#66665E]'
+              }`}
+            >
+              {syncStatus === 'synced' ? (
+                <Cloud className="w-3.5 h-3.5" />
+              ) : syncStatus === 'saving' || syncStatus === 'connecting' ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <CloudOff className="w-3.5 h-3.5" />
+              )}
+              {syncStatus === 'synced'
+                ? `Synced${lastSavedAt ? ` · ${lastSavedAt}` : ''}`
+                : syncStatus === 'saving'
+                ? 'Saving...'
+                : syncStatus === 'connecting'
+                ? 'Connecting...'
+                : syncStatus === 'error'
+                ? 'Sync Error'
+                : 'Local Mode'}
+            </span>
+
+            <button
+              onClick={handleManualSave}
+              disabled={syncStatus === 'saving'}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                isDirty
+                  ? 'bg-[#181816] text-[#D9BA77] hover:bg-[#2B2B27]'
+                  : 'bg-[#EFEFEB] text-[#44443E] hover:bg-[#E5E5DF]'
+              }`}
+            >
+              {syncStatus === 'saving' ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Save className="w-3.5 h-3.5" />
+              )}
+              {isFirebaseConfigured ? 'Save to Cloud' : 'Save'}
+            </button>
+
+            <button
+              onClick={() => {
+                if (window.confirm('Restore all demo content? Unsaved changes will be reset.')) {
+                  onReset();
+                  setEditingAlbumId(null);
+                  flash('ok', 'Demo content restored.');
+                }
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium text-[#6E6E66] hover:text-[#181816] hover:bg-[#F4F4F2] transition-colors cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Reset Demo</span>
+            </button>
+          </div>
         </div>
       </div>
+
+      {/* Live Upload Progress Bar */}
+      {uploadState.active && (
+        <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-[125] w-[92%] max-w-md bg-[#181816] text-white rounded-xl p-4 shadow-2xl border border-[#D9BA77]/40">
+          <div className="flex items-center justify-between text-xs mb-2 gap-3">
+            <span className="truncate font-medium flex items-center gap-2">
+              <Loader2 className="w-3.5 h-3.5 text-[#D9BA77] animate-spin shrink-0" />
+              {uploadState.label}
+            </span>
+            <span className="tabular-nums text-[#D9BA77] font-semibold">{uploadState.percent}%</span>
+          </div>
+          <div className="w-full h-1.5 rounded-full bg-white/15 overflow-hidden">
+            <div
+              className="h-full bg-[#D9BA77] transition-all duration-200"
+              style={{ width: `${uploadState.percent}%` }}
+            />
+          </div>
+        </div>
+      )}
 
       {/* Floating Toast Notification */}
       {notice && (
@@ -436,11 +735,18 @@ export function AdminPanel({
       )}
 
       {/* Main Grid */}
-      <div className="max-w-[1360px] mx-auto px-4 sm:px-6 pt-6">
+      <div className="max-w-[1360px] mx-auto px-4 sm:px-6 pt-6 space-y-4">
+        {/* Storage / Backend Status Banner */}
+        {(storageWarning || syncError) && (
+          <div className="flex items-start gap-2.5 px-4 py-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs">
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
+            <span>{syncError || storageWarning}</span>
+          </div>
+        )}
+
         <div className="grid lg:grid-cols-[240px_1fr] gap-6 items-start">
-          {/* Sidebar — Horizontal scrollable rail on mobile, vertical grouped sidebar on desktop */}
+          {/* Sidebar */}
           <aside className="bg-white rounded-xl border border-[#E5E5E1] p-2.5 lg:p-3 lg:sticky lg:top-[140px]">
-            {/* Mobile horizontal nav */}
             <nav className="flex lg:hidden items-center gap-1.5 overflow-x-auto no-scrollbar">
               {navGroups.flatMap((g) => g.items).map((item) => {
                 const Icon = item.icon;
@@ -466,7 +772,6 @@ export function AdminPanel({
               })}
             </nav>
 
-            {/* Desktop grouped vertical nav */}
             <div className="hidden lg:block space-y-5">
               {navGroups.map((group) => (
                 <div key={group.heading}>
@@ -526,7 +831,7 @@ export function AdminPanel({
                       Studio Overview
                     </h1>
                     <p className="text-sm text-[#6E6E66] mt-0.5">
-                      Manage albums, films, galleries, and studio details.
+                      Manage albums, films, galleries, offers, and live cloud sync.
                     </p>
                   </div>
                   <button
@@ -541,31 +846,88 @@ export function AdminPanel({
                   </button>
                 </div>
 
+                {/* Backend Connection Health Card */}
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div className="bg-white rounded-xl border border-[#E5E5E1] p-5 flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-semibold text-[#181816] flex items-center gap-2">
+                        Firebase Firestore
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wide ${
+                            isFirebaseConfigured
+                              ? 'bg-emerald-50 text-emerald-700'
+                              : 'bg-amber-50 text-amber-700'
+                          }`}
+                        >
+                          {isFirebaseConfigured ? 'Connected' : 'Dummy / Local'}
+                        </span>
+                      </p>
+                      <p className="text-xs text-[#6E6E66] mt-1.5 leading-relaxed">
+                        {isFirebaseConfigured
+                          ? 'Real-time database sync active. Click "Save to Cloud" after edits to publish live to all visitors.'
+                          : 'Currently running on local demo data (localStorage). Add VITE_FIREBASE_* keys in .env.local to enable live database sync.'}
+                      </p>
+                    </div>
+                    {isFirebaseConfigured ? (
+                      <Cloud className="w-5 h-5 text-emerald-600 shrink-0" />
+                    ) : (
+                      <CloudOff className="w-5 h-5 text-amber-500 shrink-0" />
+                    )}
+                  </div>
+
+                  <div className="bg-white rounded-xl border border-[#E5E5E1] p-5 flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-semibold text-[#181816] flex items-center gap-2">
+                        Cloudinary Uploads
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wide ${
+                            isCloudinaryConfigured
+                              ? 'bg-emerald-50 text-emerald-700'
+                              : 'bg-amber-50 text-amber-700'
+                          }`}
+                        >
+                          {isCloudinaryConfigured ? 'Connected' : 'Local Preview'}
+                        </span>
+                      </p>
+                      <p className="text-xs text-[#6E6E66] mt-1.5 leading-relaxed">
+                        {isCloudinaryConfigured
+                          ? 'Direct image & video uploads go straight to Cloudinary with automatic WebP optimization.'
+                          : 'Uploads currently compress locally for preview only. Add VITE_CLOUDINARY_CLOUD_NAME & VITE_CLOUDINARY_UPLOAD_PRESET in .env.local.'}
+                      </p>
+                    </div>
+                    {isCloudinaryConfigured ? (
+                      <Upload className="w-5 h-5 text-emerald-600 shrink-0" />
+                    ) : (
+                      <Upload className="w-5 h-5 text-amber-500 shrink-0" />
+                    )}
+                  </div>
+                </div>
+
                 {/* Metrics */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                   {[
                     {
                       label: 'Wedding Clients',
                       value: weddingAlbums.length,
-                      sub: 'Unlimited slots',
+                      sub: 'Connected to Weddings tab',
                       onClick: () => switchTab('weddings'),
                     },
                     {
                       label: 'Pre & Post Clients',
                       value: prePostAlbums.length,
-                      sub: 'Unlimited slots',
+                      sub: 'Connected to Pre & Post tab',
                       onClick: () => switchTab('prepost'),
                     },
                     {
                       label: 'Wedding Films',
                       value: data.films.length,
-                      sub: 'Direct MP4 hosting',
+                      sub: 'Cloudinary / MP4 URL',
                       onClick: () => switchTab('films'),
                     },
                     {
                       label: 'Total Photos',
                       value: totalPhotos,
-                      sub: 'Across all galleries',
+                      sub: `${data.newbornGallery.length} newborn • ${data.maternityGallery.length} maternity`,
                       onClick: () => switchTab('newborn'),
                     },
                   ].map((stat) => (
@@ -583,7 +945,7 @@ export function AdminPanel({
                   ))}
                 </div>
 
-                {/* Quick Sections */}
+                {/* Quick Manage */}
                 <div className="bg-white rounded-xl border border-[#E5E5E1] overflow-hidden">
                   <div className="px-5 py-4 border-b border-[#EFEFEB]">
                     <h2 className="text-sm font-semibold text-[#181816]">Quick Manage</h2>
@@ -597,13 +959,18 @@ export function AdminPanel({
                       },
                       {
                         title: 'Wedding Photography Albums',
-                        desc: `${weddingAlbums.length} client albums • Unlimited uploads`,
+                        desc: `${weddingAlbums.length} client albums • Live sync with Home & Portfolio`,
                         target: 'weddings' as AdminTab,
                       },
                       {
                         title: 'Pre & Post Wedding Albums',
-                        desc: `${prePostAlbums.length} client albums • Unlimited uploads`,
+                        desc: `${prePostAlbums.length} client albums • Live sync with Home & Portfolio`,
                         target: 'prepost' as AdminTab,
+                      },
+                      {
+                        title: 'Wedding Films',
+                        desc: `${data.films.length} films • Cloud upload or direct MP4 URL`,
+                        target: 'films' as AdminTab,
                       },
                       {
                         title: 'Newborn & Maternity Galleries',
@@ -611,8 +978,8 @@ export function AdminPanel({
                         target: 'newborn' as AdminTab,
                       },
                       {
-                        title: 'Offers, About & Contact Info',
-                        desc: 'Update pricing, bio, phone, Instagram & WhatsApp',
+                        title: 'About, Offers & Testimonials',
+                        desc: 'Updates Home, About & Offers pages together',
                         target: 'about' as AdminTab,
                       },
                     ].map((row) => (
@@ -633,7 +1000,7 @@ export function AdminPanel({
               </div>
             )}
 
-            {/* BRANDING & HERO (Limit 5 slides) */}
+            {/* BRANDING & HERO */}
             {tab === 'branding' && (
               <div className="space-y-6">
                 <div>
@@ -641,24 +1008,25 @@ export function AdminPanel({
                     Hero &amp; Logo
                   </h1>
                   <p className="text-sm text-[#6E6E66] mt-0.5">
-                    Update your brand logo and manage up to {LIMITS.MAX_HERO_SLIDES} hero carousel slides.
+                    Update your brand logo, homepage videos, and up to {LIMITS.MAX_HERO_SLIDES} hero slides.
                   </p>
                 </div>
 
                 {/* Logo Card */}
-                <section className="bg-white rounded-xl border border-[#E5E5E1] p-6">
-                  <h2 className="text-sm font-semibold text-[#181816] mb-1">Studio Logo</h2>
-                  <p className="text-xs text-[#78786F] mb-4">
-                    PNG, SVG, or JPG recommended (transparent background works best).
-                  </p>
+                <section className="bg-white rounded-xl border border-[#E5E5E1] p-6 space-y-4">
+                  <div>
+                    <h2 className="text-sm font-semibold text-[#181816] mb-1">Studio Logo</h2>
+                    <p className="text-xs text-[#78786F]">
+                      PNG, SVG, or WebP with transparent background works best.
+                    </p>
+                  </div>
                   <div className="flex flex-wrap items-center gap-4">
                     <div className="h-16 px-6 rounded-lg bg-[#181816] flex items-center justify-center min-w-[160px]">
                       {data.logoUrl ? (
                         <img src={data.logoUrl} alt="Studio logo" className="h-10 w-auto object-contain" />
                       ) : (
-                        <span className="font-serif inline-flex items-baseline text-lg tracking-[0.2em] text-[#D9BA77]">
-                          <span className="inline-block text-[0.86em] -translate-y-[0.06em]">J</span>
-                          <span>IRU</span>
+                        <span className="font-accent inline-flex items-baseline text-lg tracking-[0.22em] text-[#D9BA77]">
+                          JIRU
                         </span>
                       )}
                     </div>
@@ -669,7 +1037,7 @@ export function AdminPanel({
                         type="file"
                         accept="image/*"
                         className="hidden"
-                        onChange={(e) => handleLogoUpload(e.target.files?.[0])}
+                        onChange={(e) => handleLogoUpload(e.currentTarget)}
                       />
                     </label>
                     {data.logoUrl && (
@@ -681,17 +1049,27 @@ export function AdminPanel({
                       </button>
                     )}
                   </div>
+                  <input
+                    type="url"
+                    value={data.logoUrl ?? ''}
+                    onChange={(e) =>
+                      onUpdateData((p) => ({ ...p, logoUrl: e.target.value || null }))
+                    }
+                    placeholder="Or paste logo image URL (https://res.cloudinary.com/...)"
+                    className={inputClass}
+                  />
                 </section>
 
                 {/* Maternity Icon Card */}
-                <section className="bg-white rounded-xl border border-[#E5E5E1] p-6">
-                  <h2 className="text-sm font-semibold text-[#181816] mb-1">
-                    Maternity Icon (PNG)
-                  </h2>
-                  <p className="text-xs text-[#78786F] mb-4">
-                    Overrides the default maternity silhouette icon in the Category Bar and Services page.
-                    Transparent PNG line-art matching the Baby icon works best.
-                  </p>
+                <section className="bg-white rounded-xl border border-[#E5E5E1] p-6 space-y-4">
+                  <div>
+                    <h2 className="text-sm font-semibold text-[#181816] mb-1">
+                      Maternity Icon (PNG)
+                    </h2>
+                    <p className="text-xs text-[#78786F]">
+                      Overrides the default icon in the Category Bar and Services page.
+                    </p>
+                  </div>
                   <div className="flex flex-wrap items-center gap-4">
                     <div className="h-16 w-16 rounded-lg bg-[#F7F5F0] border border-[#E2DBC9] flex items-center justify-center">
                       {data.maternityIconUrl ? (
@@ -711,7 +1089,7 @@ export function AdminPanel({
                         type="file"
                         accept="image/png,image/svg+xml,image/webp,image/*"
                         className="hidden"
-                        onChange={(e) => handleMaternityIconUpload(e.target.files?.[0])}
+                        onChange={(e) => handleMaternityIconUpload(e.currentTarget)}
                       />
                     </label>
                     {data.maternityIconUrl && (
@@ -734,7 +1112,7 @@ export function AdminPanel({
                       Homepage Deliverables Videos
                     </h2>
                     <p className="text-xs text-[#78786F]">
-                      Paste a hosted MP4 URL (recommended for persistence) or upload a video file for preview.
+                      Upload directly to Cloudinary or paste a hosted MP4/WebM URL.
                     </p>
                   </div>
                   {(
@@ -751,9 +1129,7 @@ export function AdminPanel({
                         <span className="text-xs font-semibold text-[#181816]">{title}</span>
                         {data[field] && (
                           <button
-                            onClick={() =>
-                              onUpdateData((p) => ({ ...p, [field]: '' }))
-                            }
+                            onClick={() => onUpdateData((p) => ({ ...p, [field]: '' }))}
                             className="text-xs font-medium text-[#B91C1C] hover:underline cursor-pointer"
                           >
                             Clear video
@@ -766,7 +1142,7 @@ export function AdminPanel({
                         onChange={(e) =>
                           onUpdateData((p) => ({ ...p, [field]: e.target.value }))
                         }
-                        placeholder="https://.../video.mp4 or /videos/deliverables.mp4"
+                        placeholder="https://res.cloudinary.com/.../video.mp4"
                         className={inputClass}
                       />
                       <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-[#E2E2DE] bg-white text-xs font-medium text-[#3A3A35] hover:bg-[#F4F4F2] cursor-pointer">
@@ -776,16 +1152,14 @@ export function AdminPanel({
                           type="file"
                           accept="video/*"
                           className="hidden"
-                          onChange={(e) =>
-                            handleHomepageVideoUpload(field, e.target.files?.[0])
-                          }
+                          onChange={(e) => handleHomepageVideoUpload(field, e.currentTarget)}
                         />
                       </label>
                     </div>
                   ))}
                 </section>
 
-                {/* Hero Slides Card */}
+                {/* Hero Slides */}
                 <section className="bg-white rounded-xl border border-[#E5E5E1] p-6">
                   <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
                     <div>
@@ -793,7 +1167,7 @@ export function AdminPanel({
                         Hero Carousel Slides ({data.heroSlides.length} / {LIMITS.MAX_HERO_SLIDES})
                       </h2>
                       <p className="text-xs text-[#78786F] mt-0.5">
-                        Maximum {LIMITS.MAX_HERO_SLIDES} slides. Changes reflect immediately on the homepage.
+                        Use landscape photos (16:9 or 3:2) for crisp desktop framing.
                       </p>
                     </div>
                     <label
@@ -810,7 +1184,7 @@ export function AdminPanel({
                         accept="image/*"
                         disabled={data.heroSlides.length >= LIMITS.MAX_HERO_SLIDES}
                         className="hidden"
-                        onChange={(e) => handleAddHeroSlide(e.target.files?.[0])}
+                        onChange={(e) => handleAddHeroSlide(e.currentTarget)}
                       />
                     </label>
                   </div>
@@ -821,12 +1195,23 @@ export function AdminPanel({
                         key={slide.id}
                         className="grid sm:grid-cols-12 gap-4 p-4 rounded-xl bg-[#FAFAF8] border border-[#E8E8E4]"
                       >
-                        <div className="sm:col-span-4 aspect-video rounded-lg overflow-hidden bg-[#181816]">
-                          <img
-                            src={slide.imageUrl}
-                            alt={`Slide ${idx + 1}`}
-                            className="w-full h-full object-cover"
-                          />
+                        <div className="sm:col-span-4 space-y-2.5">
+                          <div className="aspect-video rounded-lg overflow-hidden bg-[#181816]">
+                            <img
+                              src={slide.imageUrl}
+                              alt={`Slide ${idx + 1}`}
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                          <label className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E2E2DE] bg-white text-xs font-medium text-[#3A3A35] hover:bg-[#F4F4F2] cursor-pointer">
+                            <Upload className="w-3 h-3" /> Replace Image
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              onChange={(e) => handleReplaceHeroImage(slide.id, e.currentTarget)}
+                            />
+                          </label>
                         </div>
                         <div className="sm:col-span-8 space-y-3">
                           <div className="flex items-center justify-between">
@@ -846,6 +1231,22 @@ export function AdminPanel({
                                 <Trash2 className="w-3.5 h-3.5" /> Remove
                               </button>
                             )}
+                          </div>
+                          <div>
+                            <label className={labelClass}>Image URL</label>
+                            <input
+                              type="url"
+                              value={slide.imageUrl}
+                              onChange={(e) =>
+                                onUpdateData((p) => ({
+                                  ...p,
+                                  heroSlides: p.heroSlides.map((s) =>
+                                    s.id === slide.id ? { ...s, imageUrl: e.target.value } : s
+                                  ),
+                                }))
+                              }
+                              className={inputClass}
+                            />
                           </div>
                           <div>
                             <label className={labelClass}>Eyebrow</label>
@@ -903,7 +1304,7 @@ export function AdminPanel({
               </div>
             )}
 
-            {/* WEDDING & PRE/POST CLIENTS — Unlimited Card Grid + Click to Edit */}
+            {/* WEDDING & PRE/POST CLIENTS GRID */}
             {(tab === 'weddings' || tab === 'prepost') && !editingAlbum && (
               <div className="space-y-6">
                 <div className="flex flex-wrap items-end justify-between gap-4">
@@ -935,6 +1336,7 @@ export function AdminPanel({
                         <img
                           src={album.coverUrl}
                           alt={album.coupleName}
+                          loading="lazy"
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                         />
                       </div>
@@ -992,7 +1394,7 @@ export function AdminPanel({
                 {/* Details Form */}
                 <section className="bg-white rounded-xl border border-[#E5E5E1] p-6 space-y-4">
                   <h2 className="text-sm font-semibold text-[#181816]">Client Details</h2>
-                  <div className="grid sm:grid-cols-2 gap-4">
+                  <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     <div>
                       <label className={labelClass}>Couple Name</label>
                       <input
@@ -1008,6 +1410,27 @@ export function AdminPanel({
                         }
                         className={inputClass}
                       />
+                    </div>
+                    <div>
+                      <label className={labelClass}>Category</label>
+                      <select
+                        value={editingAlbum.category}
+                        onChange={(e) => {
+                          const nextCat = e.target.value as 'wedding-photography' | 'pre-post-wedding';
+                          onUpdateData((p) => ({
+                            ...p,
+                            albums: p.albums.map((a) =>
+                              a.id === editingAlbum.id ? { ...a, category: nextCat } : a
+                            ),
+                          }));
+                          setTab(nextCat === 'wedding-photography' ? 'weddings' : 'prepost');
+                          flash('ok', `Moved album to ${nextCat === 'wedding-photography' ? 'Weddings' : 'Pre & Post Wedding'}.`);
+                        }}
+                        className={inputClass}
+                      >
+                        <option value="wedding-photography">Wedding Photography</option>
+                        <option value="pre-post-wedding">Pre &amp; Post Wedding</option>
+                      </select>
                     </div>
                     <div>
                       <label className={labelClass}>Date</label>
@@ -1041,7 +1464,7 @@ export function AdminPanel({
                         className={inputClass}
                       />
                     </div>
-                    <div>
+                    <div className="sm:col-span-2">
                       <label className={labelClass}>Event Details / Title</label>
                       <input
                         type="text"
@@ -1084,7 +1507,9 @@ export function AdminPanel({
                         Album Photos ({editingAlbum.photos.length})
                       </h2>
                       <p className="text-xs text-[#78786F] mt-0.5">
-                        Unlimited photos per client. Click the star icon to set a cover photo.
+                        {isCloudinaryConfigured
+                          ? 'Uploads directly to Cloudinary. Star sets the cover photo.'
+                          : 'Local preview mode active. Star sets the cover photo.'}
                       </p>
                     </div>
                     <label className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#181816] text-white text-xs font-medium hover:bg-[#2B2B27] cursor-pointer">
@@ -1095,14 +1520,40 @@ export function AdminPanel({
                         accept="image/*"
                         multiple
                         className="hidden"
-                        onChange={(e) => handleAlbumPhotoUpload(editingAlbum.id, e.target.files)}
+                        onChange={(e) =>
+                          handleAlbumPhotoUpload(
+                            editingAlbum.id,
+                            editingAlbum.category,
+                            e.currentTarget
+                          )
+                        }
                       />
                     </label>
                   </div>
 
+                  {/* Paste Photo URL */}
+                  <div className="flex gap-2">
+                    <input
+                      type="url"
+                      value={urlDraft[`album-${editingAlbum.id}`] ?? ''}
+                      onChange={(e) =>
+                        setUrlDraft((d) => ({ ...d, [`album-${editingAlbum.id}`]: e.target.value }))
+                      }
+                      placeholder="Or paste an image URL (https://res.cloudinary.com/...)"
+                      className={inputClass}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleAddAlbumPhotoByUrl(editingAlbum.id)}
+                      className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#E2E2DE] bg-[#FAFAF8] text-xs font-medium text-[#181816] hover:bg-[#EFEFEB] cursor-pointer"
+                    >
+                      <Link2 className="w-3.5 h-3.5" /> Add URL
+                    </button>
+                  </div>
+
                   {editingAlbum.photos.length === 0 ? (
                     <div className="py-12 rounded-xl border border-dashed border-[#D6D6D0] text-center text-xs text-[#78786F]">
-                      No photos yet. Click <strong>Upload Photos</strong> to add images.
+                      No photos yet. Click <strong>Upload Photos</strong> or paste a URL above.
                     </div>
                   ) : (
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
@@ -1111,51 +1562,67 @@ export function AdminPanel({
                         return (
                           <div
                             key={photo.id}
-                            className={`group relative aspect-square rounded-lg overflow-hidden bg-[#181816] ${
-                              isCover ? 'ring-2 ring-[#A6863E]' : ''
+                            className={`space-y-1.5 rounded-lg p-1.5 bg-[#FAFAF8] border ${
+                              isCover ? 'border-[#A6863E] ring-1 ring-[#A6863E]' : 'border-[#E8E8E4]'
                             }`}
                           >
-                            <img src={photo.url} alt="" className="w-full h-full object-cover" />
-                            <div className="absolute top-1.5 right-1.5 flex items-center gap-1">
-                              <button
-                                onClick={() => {
-                                  onUpdateData((p) => ({
-                                    ...p,
-                                    albums: p.albums.map((a) =>
-                                      a.id === editingAlbum.id ? { ...a, coverUrl: photo.url } : a
-                                    ),
-                                  }));
-                                  flash('ok', 'Cover photo updated.');
-                                }}
-                                title="Set as cover"
-                                className={`p-1.5 rounded-md transition-colors cursor-pointer ${
-                                  isCover
-                                    ? 'bg-[#D9BA77] text-[#181816]'
-                                    : 'bg-black/65 text-white hover:bg-[#D9BA77] hover:text-[#181816]'
-                                }`}
-                              >
-                                <Star className="w-3 h-3" />
-                              </button>
-                              <button
-                                onClick={() =>
-                                  onUpdateData((p) => ({
-                                    ...p,
-                                    albums: p.albums.map((a) =>
-                                      a.id === editingAlbum.id
-                                        ? {
-                                            ...a,
-                                            photos: a.photos.filter((ph) => ph.id !== photo.id),
-                                          }
-                                        : a
-                                    ),
-                                  }))
-                                }
-                                title="Delete photo"
-                                className="p-1.5 rounded-md bg-black/65 text-white hover:bg-[#B91C1C] transition-colors cursor-pointer"
-                              >
-                                <Trash2 className="w-3 h-3" />
-                              </button>
+                            <div className="relative aspect-square rounded-md overflow-hidden bg-[#181816]">
+                              <img
+                                src={photo.url}
+                                alt={photo.caption || ''}
+                                loading="lazy"
+                                className="w-full h-full object-cover"
+                              />
+                              <div className="absolute top-1.5 right-1.5 flex items-center gap-1">
+                                <button
+                                  onClick={() => {
+                                    onUpdateData((p) => ({
+                                      ...p,
+                                      albums: p.albums.map((a) =>
+                                        a.id === editingAlbum.id ? { ...a, coverUrl: photo.url } : a
+                                      ),
+                                    }));
+                                    flash('ok', 'Cover photo updated.');
+                                  }}
+                                  title="Set as cover"
+                                  className={`p-1.5 rounded-md transition-colors cursor-pointer ${
+                                    isCover
+                                      ? 'bg-[#D9BA77] text-[#181816]'
+                                      : 'bg-black/65 text-white hover:bg-[#D9BA77] hover:text-[#181816]'
+                                  }`}
+                                >
+                                  <Star className="w-3 h-3" />
+                                </button>
+                                <button
+                                  onClick={() => handleDeleteAlbumPhoto(editingAlbum.id, photo.id)}
+                                  title="Delete photo"
+                                  className="p-1.5 rounded-md bg-black/65 text-white hover:bg-[#B91C1C] transition-colors cursor-pointer"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                </button>
+                              </div>
                             </div>
+                            <input
+                              type="text"
+                              value={photo.caption ?? ''}
+                              onChange={(e) =>
+                                onUpdateData((p) => ({
+                                  ...p,
+                                  albums: p.albums.map((a) =>
+                                    a.id === editingAlbum.id
+                                      ? {
+                                          ...a,
+                                          photos: a.photos.map((ph) =>
+                                            ph.id === photo.id ? { ...ph, caption: e.target.value } : ph
+                                          ),
+                                        }
+                                      : a
+                                  ),
+                                }))
+                              }
+                              placeholder="Caption..."
+                              className="w-full px-2 py-1 rounded bg-white border border-[#E8E8E4] text-[11px] text-[#3A3A35] focus:outline-none focus:border-[#A6863E]"
+                            />
                           </div>
                         );
                       })}
@@ -1165,7 +1632,7 @@ export function AdminPanel({
               </div>
             )}
 
-            {/* WEDDING FILMS — Unlimited */}
+            {/* WEDDING FILMS */}
             {tab === 'films' && (
               <div className="space-y-6">
                 <div className="flex flex-wrap items-end justify-between gap-4">
@@ -1174,7 +1641,7 @@ export function AdminPanel({
                       Wedding Films
                     </h1>
                     <p className="text-sm text-[#6E6E66] mt-0.5">
-                      {data.films.length} film(s) • Direct MP4/WebM uploads (unlimited slots).
+                      {data.films.length} film(s) • Upload to Cloudinary or paste a direct MP4/WebM URL.
                     </p>
                   </div>
                   <button
@@ -1206,9 +1673,23 @@ export function AdminPanel({
                             type="file"
                             accept="image/*"
                             className="hidden"
-                            onChange={(e) => handleFilmThumbUpload(film.id, e.target.files?.[0])}
+                            onChange={(e) => handleFilmThumbUpload(film.id, e.currentTarget)}
                           />
                         </label>
+                        <input
+                          type="url"
+                          value={film.thumbnailUrl}
+                          onChange={(e) =>
+                            onUpdateData((p) => ({
+                              ...p,
+                              films: p.films.map((f) =>
+                                f.id === film.id ? { ...f, thumbnailUrl: e.target.value } : f
+                              ),
+                            }))
+                          }
+                          placeholder="Thumbnail URL..."
+                          className={inputClass}
+                        />
                       </div>
 
                       <div className="sm:col-span-8 space-y-3">
@@ -1314,6 +1795,24 @@ export function AdminPanel({
                           />
                         </div>
 
+                        <div>
+                          <label className={labelClass}>Hosted Video URL (MP4 / WebM / Cloudinary)</label>
+                          <input
+                            type="url"
+                            value={film.videoUrl}
+                            onChange={(e) =>
+                              onUpdateData((p) => ({
+                                ...p,
+                                films: p.films.map((f) =>
+                                  f.id === film.id ? { ...f, videoUrl: e.target.value } : f
+                                ),
+                              }))
+                            }
+                            placeholder="https://res.cloudinary.com/.../wedding-film.mp4"
+                            className={inputClass}
+                          />
+                        </div>
+
                         <div className="flex flex-wrap items-center gap-3 pt-1">
                           <label className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#181816] text-white text-xs font-medium hover:bg-[#2B2B27] cursor-pointer">
                             <Upload className="w-3.5 h-3.5 text-[#D9BA77]" />
@@ -1322,13 +1821,30 @@ export function AdminPanel({
                               type="file"
                               accept="video/*"
                               className="hidden"
-                              onChange={(e) => handleFilmUpload(film.id, e.target.files?.[0])}
+                              onChange={(e) => handleFilmUpload(film.id, e.currentTarget)}
                             />
                           </label>
+                          {film.videoUrl && (
+                            <button
+                              onClick={() =>
+                                onUpdateData((p) => ({
+                                  ...p,
+                                  films: p.films.map((f) =>
+                                    f.id === film.id ? { ...f, videoUrl: '', sizeMB: 0 } : f
+                                  ),
+                                }))
+                              }
+                              className="text-xs font-medium text-[#B91C1C] hover:underline cursor-pointer"
+                            >
+                              Clear video
+                            </button>
+                          )}
                           <span className="text-xs text-[#78786F]">
                             {film.videoUrl
-                              ? `Video uploaded (${film.sizeMB.toFixed(1)} MB)`
-                              : 'No video file attached yet'}
+                              ? film.videoUrl.startsWith('blob:')
+                                ? `Session preview (${film.sizeMB.toFixed(1)} MB) — add Cloudinary to persist`
+                                : `Video attached${film.sizeMB > 0 ? ` (${film.sizeMB.toFixed(1)} MB)` : ''}`
+                              : 'No video attached yet'}
                           </span>
                         </div>
                       </div>
@@ -1338,7 +1854,7 @@ export function AdminPanel({
               </div>
             )}
 
-            {/* NEWBORN & MATERNITY — Unlimited Flat Galleries */}
+            {/* NEWBORN & MATERNITY */}
             {(tab === 'newborn' || tab === 'maternity') && (() => {
               const key = tab === 'newborn' ? 'newbornGallery' : 'maternityGallery';
               const items = data[key];
@@ -1350,7 +1866,7 @@ export function AdminPanel({
                         {tab} Gallery
                       </h1>
                       <p className="text-sm text-[#6E6E66] mt-0.5">
-                        {items.length} photo(s) — unlimited uploads.
+                        {items.length} photo(s) — connected directly to the {tab} portfolio tab.
                       </p>
                     </div>
                     <label className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#181816] text-white text-xs font-medium hover:bg-[#2B2B27] cursor-pointer">
@@ -1361,9 +1877,27 @@ export function AdminPanel({
                         accept="image/*"
                         multiple
                         className="hidden"
-                        onChange={(e) => handleCollageUpload(key, e.target.files)}
+                        onChange={(e) => handleCollageUpload(key, e.currentTarget)}
                       />
                     </label>
+                  </div>
+
+                  {/* Paste Photo URL */}
+                  <div className="bg-white rounded-xl border border-[#E5E5E1] p-4 flex gap-2">
+                    <input
+                      type="url"
+                      value={urlDraft[key] ?? ''}
+                      onChange={(e) => setUrlDraft((d) => ({ ...d, [key]: e.target.value }))}
+                      placeholder={`Or paste a ${tab} image URL (https://res.cloudinary.com/...)`}
+                      className={inputClass}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleAddCollageByUrl(key)}
+                      className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#E2E2DE] bg-[#FAFAF8] text-xs font-medium text-[#181816] hover:bg-[#EFEFEB] cursor-pointer"
+                    >
+                      <Link2 className="w-3.5 h-3.5" /> Add URL
+                    </button>
                   </div>
 
                   <div className="bg-white rounded-xl border border-[#E5E5E1] p-5">
@@ -1376,21 +1910,42 @@ export function AdminPanel({
                         {items.map((photo) => (
                           <div
                             key={photo.id}
-                            className="relative aspect-square rounded-lg overflow-hidden bg-[#181816]"
+                            className="space-y-1.5 rounded-lg p-1.5 bg-[#FAFAF8] border border-[#E8E8E4]"
                           >
-                            <img src={photo.url} alt="" className="w-full h-full object-cover" />
-                            <button
-                              onClick={() =>
+                            <div className="relative aspect-square rounded-md overflow-hidden bg-[#181816]">
+                              <img
+                                src={photo.url}
+                                alt={photo.caption || ''}
+                                loading="lazy"
+                                className="w-full h-full object-cover"
+                              />
+                              <button
+                                onClick={() =>
+                                  onUpdateData((p) => ({
+                                    ...p,
+                                    [key]: p[key].filter((x) => x.id !== photo.id),
+                                  }))
+                                }
+                                title="Delete photo"
+                                className="absolute top-1.5 right-1.5 p-1.5 rounded-md bg-black/65 text-white hover:bg-[#B91C1C] transition-colors cursor-pointer"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                              </button>
+                            </div>
+                            <input
+                              type="text"
+                              value={photo.caption ?? ''}
+                              onChange={(e) =>
                                 onUpdateData((p) => ({
                                   ...p,
-                                  [key]: p[key].filter((x) => x.id !== photo.id),
+                                  [key]: p[key].map((x) =>
+                                    x.id === photo.id ? { ...x, caption: e.target.value } : x
+                                  ),
                                 }))
                               }
-                              title="Delete photo"
-                              className="absolute top-1.5 right-1.5 p-1.5 rounded-md bg-black/65 text-white hover:bg-[#B91C1C] transition-colors cursor-pointer"
-                            >
-                              <Trash2 className="w-3 h-3" />
-                            </button>
+                              placeholder="Caption..."
+                              className="w-full px-2 py-1 rounded bg-white border border-[#E8E8E4] text-[11px] text-[#3A3A35] focus:outline-none focus:border-[#A6863E]"
+                            />
                           </div>
                         ))}
                       </div>
@@ -1400,18 +1955,19 @@ export function AdminPanel({
               );
             })()}
 
-            {/* ABOUT & OFFERS */}
+            {/* ABOUT, OFFERS & TESTIMONIALS */}
             {tab === 'about' && (
               <div className="space-y-6">
                 <div>
                   <h1 className="text-2xl font-semibold tracking-tight text-[#181816]">
-                    About &amp; Offers
+                    About, Offers &amp; Reviews
                   </h1>
                   <p className="text-sm text-[#6E6E66] mt-0.5">
-                    Edit your studio bio, portrait, and the 3 featured offers.
+                    Updates Homepage, About Page, and Offers Page together.
                   </p>
                 </div>
 
+                {/* About Section */}
                 <section className="bg-white rounded-xl border border-[#E5E5E1] p-6 space-y-4">
                   <h2 className="text-sm font-semibold text-[#181816]">About Content</h2>
                   <div className="grid sm:grid-cols-12 gap-5">
@@ -1430,12 +1986,18 @@ export function AdminPanel({
                           accept="image/*"
                           className="hidden"
                           onChange={async (e) => {
-                            const f = e.target.files?.[0];
-                            if (!f || validateImage(f) === null) return;
-                            const url = await readFileAsDataUrl(f);
+                            const file = e.currentTarget.files?.[0];
+                            e.currentTarget.value = '';
+                            if (!file) return;
+                            const res = await uploadSingle(
+                              file,
+                              'jiru-photography/about',
+                              'image'
+                            );
+                            if (!res) return;
                             onUpdateData((p) => ({
                               ...p,
-                              about: { ...p.about, imageUrl: url },
+                              about: { ...p.about, imageUrl: res.url },
                             }));
                             flash('ok', 'About portrait updated.');
                           }}
@@ -1443,6 +2005,20 @@ export function AdminPanel({
                       </label>
                     </div>
                     <div className="sm:col-span-8 space-y-3">
+                      <div>
+                        <label className={labelClass}>Eyebrow</label>
+                        <input
+                          type="text"
+                          value={data.about.eyebrow}
+                          onChange={(e) =>
+                            onUpdateData((p) => ({
+                              ...p,
+                              about: { ...p.about, eyebrow: e.target.value },
+                            }))
+                          }
+                          className={inputClass}
+                        />
+                      </div>
                       <div>
                         <label className={labelClass}>Headline</label>
                         <input
@@ -1473,8 +2049,54 @@ export function AdminPanel({
                       </div>
                     </div>
                   </div>
+
+                  {/* Stats Row */}
+                  <div className="pt-4 border-t border-[#EFEFEB]">
+                    <label className={labelClass}>Studio Milestones / Stats (3)</label>
+                    <div className="grid sm:grid-cols-3 gap-3">
+                      {data.about.stats.map((stat, idx) => (
+                        <div key={idx} className="p-3 rounded-lg bg-[#FAFAF8] border border-[#E8E8E4] space-y-2">
+                          <input
+                            type="text"
+                            value={stat.value}
+                            onChange={(e) =>
+                              onUpdateData((p) => ({
+                                ...p,
+                                about: {
+                                  ...p.about,
+                                  stats: p.about.stats.map((s, i) =>
+                                    i === idx ? { ...s, value: e.target.value } : s
+                                  ),
+                                },
+                              }))
+                            }
+                            placeholder="Value (e.g. Since 2007)"
+                            className={inputClass}
+                          />
+                          <input
+                            type="text"
+                            value={stat.label}
+                            onChange={(e) =>
+                              onUpdateData((p) => ({
+                                ...p,
+                                about: {
+                                  ...p.about,
+                                  stats: p.about.stats.map((s, i) =>
+                                    i === idx ? { ...s, label: e.target.value } : s
+                                  ),
+                                },
+                              }))
+                            }
+                            placeholder="Label"
+                            className={inputClass}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                 </section>
 
+                {/* Featured Offers */}
                 <section className="bg-white rounded-xl border border-[#E5E5E1] p-6 space-y-4">
                   <h2 className="text-sm font-semibold text-[#181816]">Featured Offers (3)</h2>
                   <div className="space-y-4">
@@ -1483,6 +2105,25 @@ export function AdminPanel({
                         key={pkg.id}
                         className="p-4 rounded-xl bg-[#FAFAF8] border border-[#E8E8E4] space-y-3"
                       >
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-semibold text-[#181816]">{pkg.name}</span>
+                          <label className="inline-flex items-center gap-2 text-xs text-[#44443E] cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={Boolean(pkg.featured)}
+                              onChange={() =>
+                                onUpdateData((p) => ({
+                                  ...p,
+                                  packages: p.packages.map((x) => ({
+                                    ...x,
+                                    featured: x.id === pkg.id,
+                                  })),
+                                }))
+                              }
+                            />
+                            Highlight as Most Popular
+                          </label>
+                        </div>
                         <div className="grid sm:grid-cols-3 gap-3">
                           <div>
                             <label className={labelClass}>Offer Name</label>
@@ -1535,7 +2176,7 @@ export function AdminPanel({
                         </div>
                         <div>
                           <label className={labelClass}>
-                            Offer Details (one line per bullet — albums, style, coverage)
+                            Offer Details (one line per bullet)
                           </label>
                           <textarea
                             rows={4}
@@ -1545,10 +2186,7 @@ export function AdminPanel({
                                 ...p,
                                 packages: p.packages.map((x) =>
                                   x.id === pkg.id
-                                    ? {
-                                        ...x,
-                                        features: e.target.value.split('\n'),
-                                      }
+                                    ? { ...x, features: e.target.value.split('\n') }
                                     : x
                                 ),
                               }))
@@ -1556,6 +2194,118 @@ export function AdminPanel({
                             className={inputClass}
                           />
                         </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+
+                {/* Testimonials */}
+                <section className="bg-white rounded-xl border border-[#E5E5E1] p-6 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-sm font-semibold text-[#181816] flex items-center gap-2">
+                      <MessageSquareQuote className="w-4 h-4 text-[#A6863E]" />
+                      Client Testimonials ({data.testimonials.length})
+                    </h2>
+                    <button
+                      onClick={() =>
+                        onUpdateData((p) => ({
+                          ...p,
+                          testimonials: [
+                            ...p.testimonials,
+                            {
+                              id: `test-${Date.now()}`,
+                              couple: 'New Couple',
+                              location: 'Madurai',
+                              quote: '“Thank you for capturing our special day beautifully!”',
+                              avatarUrl: data.albums[0]?.coverUrl || '/images/about-photographer.jpg',
+                              rating: 5,
+                            },
+                          ],
+                        }))
+                      }
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#181816] text-white text-xs font-medium cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5 text-[#D9BA77]" /> Add Review
+                    </button>
+                  </div>
+                  <div className="space-y-3">
+                    {data.testimonials.map((t) => (
+                      <div
+                        key={t.id}
+                        className="p-4 rounded-xl bg-[#FAFAF8] border border-[#E8E8E4] space-y-3"
+                      >
+                        <div className="grid sm:grid-cols-3 gap-3">
+                          <input
+                            type="text"
+                            value={t.couple}
+                            onChange={(e) =>
+                              onUpdateData((p) => ({
+                                ...p,
+                                testimonials: p.testimonials.map((x) =>
+                                  x.id === t.id ? { ...x, couple: e.target.value } : x
+                                ),
+                              }))
+                            }
+                            placeholder="Couple Name"
+                            className={inputClass}
+                          />
+                          <input
+                            type="text"
+                            value={t.location}
+                            onChange={(e) =>
+                              onUpdateData((p) => ({
+                                ...p,
+                                testimonials: p.testimonials.map((x) =>
+                                  x.id === t.id ? { ...x, location: e.target.value } : x
+                                ),
+                              }))
+                            }
+                            placeholder="Location"
+                            className={inputClass}
+                          />
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="url"
+                              value={t.avatarUrl}
+                              onChange={(e) =>
+                                onUpdateData((p) => ({
+                                  ...p,
+                                  testimonials: p.testimonials.map((x) =>
+                                    x.id === t.id ? { ...x, avatarUrl: e.target.value } : x
+                                  ),
+                                }))
+                              }
+                              placeholder="Avatar URL"
+                              className={inputClass}
+                            />
+                            <button
+                              onClick={() =>
+                                onUpdateData((p) => ({
+                                  ...p,
+                                  testimonials: p.testimonials.filter((x) => x.id !== t.id),
+                                }))
+                              }
+                              className="p-2 rounded-lg text-[#B91C1C] hover:bg-[#FEF2F2] cursor-pointer shrink-0"
+                              title="Delete review"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+                        <textarea
+                          rows={2}
+                          value={t.quote}
+                          onChange={(e) =>
+                            onUpdateData((p) => ({
+                              ...p,
+                              testimonials: p.testimonials.map((x) =>
+                                x.id === t.id ? { ...x, quote: e.target.value } : x
+                              ),
+                            }))
+                          }
+                          placeholder="Review quote..."
+                          className={inputClass}
+                        />
                       </div>
                     ))}
                   </div>
@@ -1571,7 +2321,7 @@ export function AdminPanel({
                     Contact &amp; WhatsApp
                   </h1>
                   <p className="text-sm text-[#6E6E66] mt-0.5">
-                    All booking buttons and contact links use these details.
+                    Connected to Home, Contact Page, Footer, and WhatsApp Booking Modal.
                   </p>
                 </div>
 
@@ -1585,7 +2335,7 @@ export function AdminPanel({
                         ['email', 'Email Address'],
                         ['instagramHandle', 'Instagram Handle'],
                         ['instagramUrl', 'Instagram Profile URL'],
-                        ['websiteUrl', 'Website URL'],
+                        ['websiteUrl', 'Google Maps / Website URL'],
                         ['address', 'Studio Address'],
                       ] as const
                     ).map(([field, label]) => (
